@@ -1,27 +1,31 @@
 // Dashboard: poll every server and update each card in place.
 import { fetchServerStatuses, redirectIfSignedOut } from "./api.js";
 import { createLiveIndicator } from "./live-indicator.js";
+import { localizeTimes } from "./local-time.js";
 import { createPoller } from "./poller.js";
-import { applyPill, matchLabel, statusPill, statusSummary } from "./server-status.js";
+import { applyPill, prettyMap, statusPill, statusSummary } from "./server-status.js";
 
 const root = document.querySelector("[data-dashboard]");
+localizeTimes();
 
 function renderCard(card, server) {
   const field = (name) => card.querySelector(`[data-field="${name}"]`);
-  const running = Boolean(server.match?.match_running);
+  const { status, match } = server;
 
-  card.classList.toggle("server-card-running", running);
-  card.classList.toggle("is-stale", Boolean(server.status.stale));
+  card.classList.toggle("is-live", Boolean(match?.match_running));
+  card.classList.toggle("is-stale", Boolean(status.stale));
   applyPill(field("pill"), statusPill(server));
+
+  if (match) {
+    field("team1").textContent = match.team1;
+    field("team2").textContent = match.team2;
+  }
+  field("map").textContent = status.state === "online" ? prettyMap(status.map) : "vs";
 
   const summary = field("summary");
   summary.textContent = statusSummary(server);
-  summary.dataset.state = server.status.state;
-  summary.title = server.status.error || "";
-
-  const label = field("match");
-  label.textContent = matchLabel(server);
-  label.hidden = !running;
+  summary.dataset.state = status.state;
+  summary.title = status.error || "";
 }
 
 if (root) {
@@ -48,5 +52,4 @@ if (root) {
   });
 
   if (cards.size) poller.start();
-  else indicator.setState("paused");
 }

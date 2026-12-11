@@ -1,0 +1,14 @@
+{# One readable MatchZy event. Expects `e` with e.info from event_format.describe_event. #}
+<li class="activity-item tone-{{ e.info.tone }}" data-category="{{ e.info.category }}">
+  <time class="activity-time" datetime="{{ e.received_at }}" data-local-time>{{ e.received_at[11:19] }}</time>
+  <div class="activity-body">
+    <p class="activity-title">{% if show_server %}<span class="activity-server">{{ e.server_name }}</span>{% endif %}{{ e.info.title }}</p>
+    {% if e.info.detail %}<p class="activity-detail">{{ e.info.detail }}</p>{% endif %}
+  </div>
+  {% if show_payload %}
+  <details class="activity-raw">
+    <summary>Raw event</summary>
+    <pre>{{ e.payload|tojson(indent=2) }}</pre>
+  </details>
+  {% endif %}
+</li>

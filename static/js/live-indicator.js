@@ -1,8 +1,8 @@
-// The "Live · Updated 3s ago" badge shown above live data.
+// The "Auto-refresh · Updated 3s ago" badge shown above live data.
 
 const LABELS = {
   loading: "Updating…",
-  ok: "Live",
+  ok: "Auto-refresh",
   error: "Connection problem",
   paused: "Paused",
 };
@@ -28,7 +28,7 @@ export function createLiveIndicator(element) {
 
   return {
     setState(state, detail) {
-      // Keep "Live" visible during a routine refresh once data has arrived.
+      // Keep "Auto-refresh" visible during a routine refresh once data has arrived.
       if (state === "loading" && hasData && element.dataset.state === "ok") return;
       element.dataset.state = state;
       label.textContent = state === "loading" && !hasData ? "Connecting…" : LABELS[state];

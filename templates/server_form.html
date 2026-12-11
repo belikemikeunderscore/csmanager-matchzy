@@ -1,4 +1,81 @@
-{% extends "base.html" %}{% block title %}{{ 'Edit' if is_edit else 'Add' }} server · MatchZy{% endblock %}{% block heading %}{{ 'Edit server' if is_edit else 'Add server' }}{% endblock %}{% block content %}
-<div class="page-head"><div><div class="eyebrow">SERVER CONFIGURATION</div><h1>{{ 'Edit server' if is_edit else 'Add a server' }}</h1><p class="muted">Connection and MatchZy integration settings.</p></div><a class="btn ghost" href="{{ url_for('main.dashboard') }}">← Back</a></div>
-<form method="post" class="panel form-panel"><h2>General</h2><div class="form-grid"><div class="field"><label>Server name</label><input name="name" required placeholder="Main Match Server" value="{{ server.name if server else '' }}"></div><div class="field"><label>Region / location</label><input name="region" placeholder="EU West" value="{{ server.region if server else '' }}"></div><div class="field"><label>Server IP / hostname</label><input name="host" required placeholder="1.2.3.4" value="{{ server.host if server else '' }}"></div><div class="field"><label>Game port</label><input type="number" name="port" min="1" max="65535" value="{{ server.port if server else 27015 }}" required></div><div class="field"><label>RCON port</label><input type="number" name="rcon_port" min="1" max="65535" value="{{ server.rcon_port if server else 27015 }}" required></div><div class="field"><label>RCON password</label><input type="password" name="rcon_password" placeholder="{{ 'Leave blank to keep current password' if server else 'Your server RCON password' }}" autocomplete="new-password"></div></div><div class="divider"></div><h2>MatchZy event integration</h2><p class="muted smalltext">MatchZy sends event JSON to this panel using an HTTP POST and a custom header.</p><div class="form-grid"><div class="field"><label>HTTP header name</label><input name="event_header" value="{{ server.event_header if server else 'Authorization' }}" required></div><div class="field"><label>Webhook secret</label><input name="event_token" value="{{ server.event_token if server else '' }}" placeholder="Generated automatically if empty"></div></div><div class="field"><label>Notes</label><textarea name="notes" rows="3" placeholder="Optional notes">{{ server.notes if server else '' }}</textarea></div><div class="actions"><a class="btn ghost" href="{{ url_for('main.dashboard') }}">Cancel</a><button class="btn primary">Save server →</button></div></form>
+{% extends "base.html" %}
+{% set source = form if form is defined and form else (server or {}) %}
+{% block title %}{{ 'Edit ' ~ server.name if is_edit else 'Add a server' }} · MatchZy panel{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{{ url_for('servers.detail', server_id=server.id) if is_edit else url_for('main.dashboard') }}">{{ server.name if is_edit else 'Servers' }}</a>
+    <h1>{{ 'Edit server' if is_edit else 'Add a server' }}</h1>
+    <p class="lede">{{ 'Changes apply right away. Leave the password empty to keep the current one.' if is_edit else 'The panel reaches the server over RCON and receives MatchZy events from it.' }}</p>
+  </div>
+</div>
+
+<form method="post" class="form-layout">
+  <section class="form-section">
+    <div class="form-section-intro">
+      <h2>Connection</h2>
+      <p>The address players use, and the RCON port and password the panel uses to send commands.</p>
+    </div>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label for="name">Server name</label>
+        <input id="name" name="name" required placeholder="Main stage" value="{{ source.get('name', '') }}">
+      </div>
+      <div class="field">
+        <label for="host">IP address or hostname</label>
+        <input id="host" name="host" required placeholder="192.168.1.20" value="{{ source.get('host', '') }}" class="mono">
+      </div>
+      <div class="field">
+        <label for="region">Location <span class="optional">optional</span></label>
+        <input id="region" name="region" placeholder="Stage left" value="{{ source.get('region', '') }}">
+      </div>
+      <div class="field">
+        <label for="port">Game port</label>
+        <input id="port" type="number" name="port" min="1" max="65535" required value="{{ source.get('port', 27015) }}" class="mono">
+      </div>
+      <div class="field">
+        <label for="rcon_port">RCON port</label>
+        <input id="rcon_port" type="number" name="rcon_port" min="1" max="65535" required value="{{ source.get('rcon_port', 27015) }}" class="mono">
+      </div>
+      <div class="field span-2">
+        <label for="rcon_password">RCON password</label>
+        <input id="rcon_password" type="password" name="rcon_password" autocomplete="new-password"
+               placeholder="{{ 'Leave empty to keep the current password' if is_edit else 'The server’s rcon_password' }}">
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-intro">
+      <h2>MatchZy events</h2>
+      <p>MatchZy sends match events to the panel with this header and secret. After saving, copy them from the server’s MatchZy setup tab.</p>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="event_header">Header name</label>
+        <input id="event_header" name="event_header" required value="{{ source.get('event_header', 'Authorization') }}" class="mono">
+      </div>
+      <div class="field">
+        <label for="event_token">Secret <span class="optional">created for you if empty</span></label>
+        <input id="event_token" name="event_token" value="{{ source.get('event_token', '') }}" class="mono">
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-intro">
+      <h2>Notes</h2>
+      <p>Anything other admins should know about this server.</p>
+    </div>
+    <div class="field">
+      <label for="notes" class="visually-hidden">Notes</label>
+      <textarea id="notes" name="notes" rows="3">{{ source.get('notes', '') }}</textarea>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-quiet" href="{{ url_for('servers.detail', server_id=server.id) if is_edit else url_for('main.dashboard') }}">Cancel</a>
+    <button class="btn btn-primary">{{ 'Save changes' if is_edit else 'Add server' }}</button>
+  </div>
+</form>
 {% endblock %}

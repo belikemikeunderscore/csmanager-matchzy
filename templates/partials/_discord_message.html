@@ -1,7 +1,8 @@
-<div class="panel">
-  <div class="section-head inside">
-    <div><h2>Discord announcement</h2><p class="muted">Paste this in your Discord channel. Uses the saved pre-match team names.</p></div>
-    <button type="button" class="copy" data-copy-target="discord-message">Copy</button>
+<aside class="announce" aria-labelledby="announce-title">
+  <div class="announce-head">
+    <h2 id="announce-title">Discord announcement</h2>
+    <button type="button" class="copy copy-strong" data-copy-target="discord-message">Copy message</button>
   </div>
-  <pre id="discord-message" class="console-output discord-message">{{ discord_message }}</pre>
-</div>
+  <pre id="discord-message" class="announce-text">{{ discord_message }}</pre>
+  <p class="hint">Uses the saved team names. Save the setup after changing them.</p>
+</aside>

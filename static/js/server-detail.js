@@ -1,29 +1,96 @@
-// Server page: live overview polling, player table and copy buttons.
+// Server page: live scoreboard and players, tabs, async actions, console, activity.
 import { fetchServerStatuses, HttpError, redirectIfSignedOut } from "./api.js";
+import { bindForms } from "./actions.js";
 import { bindCopyButtons } from "./clipboard.js";
+import { initConsole } from "./console.js";
 import { createLiveIndicator } from "./live-indicator.js";
+import { localizeTimes } from "./local-time.js";
 import { createPoller } from "./poller.js";
-import { applyPill, statusPill } from "./server-status.js";
+import { applyPill, playerCounts, prettyMap, statusPill } from "./server-status.js";
+import { initTabs } from "./tabs.js";
 
 bindCopyButtons();
+localizeTimes();
+initTabs(document.querySelector("[data-tabs]"));
 
-// Event search (unchanged behaviour).
-document.getElementById("event-search")?.addEventListener("input", (event) => {
-  const query = event.target.value.toLowerCase();
-  document.querySelectorAll("#event-list .event-detail").forEach((item) => {
-    item.style.display = item.innerText.toLowerCase().includes(query) ? "" : "none";
+const consoleApi = initConsole(
+  document.querySelector("[data-console-form]"),
+  document.querySelector("[data-console-log]"),
+);
+
+// ------------------------------------------------------------ Veto pool check
+// Flag a map chosen twice before the form is sent, instead of after.
+const setupForm = document.querySelector(".setup");
+function checkPool() {
+  const slots = [...document.querySelectorAll(".pool-slot")];
+  const counts = {};
+  slots.forEach((slot) => {
+    const value = slot.querySelector("select").value;
+    counts[value] = (counts[value] || 0) + 1;
   });
+  let duplicates = false;
+  slots.forEach((slot) => {
+    const duplicate = counts[slot.querySelector("select").value] > 1;
+    slot.classList.toggle("is-duplicate", duplicate);
+    duplicates ||= duplicate;
+  });
+  document.querySelector("[data-pool-warning]").hidden = !duplicates;
+  return !duplicates;
+}
+setupForm?.addEventListener("change", (event) => {
+  if (event.target.name === "map_order") checkPool();
+});
+setupForm?.addEventListener("submit", (event) => {
+  if (!checkPool()) event.preventDefault();
 });
 
-const root = document.querySelector("[data-live-status]");
+// ------------------------------------------------------------- Activity tab
+const activityList = document.querySelector("[data-activity-list]");
+if (activityList) {
+  const search = document.getElementById("event-search");
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  let category = "all";
 
-function playerActionForm(urlTemplate, player, action, label, extra = {}) {
+  function applyFilters() {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    activityList.querySelectorAll(".activity-item").forEach((item) => {
+      const show = (category === "all" || item.dataset.category === category)
+        && (!query || item.textContent.toLowerCase().includes(query));
+      item.hidden = !show;
+      if (show) visible += 1;
+    });
+    document.querySelector("[data-activity-empty]").hidden = visible > 0;
+  }
+
+  filters.forEach((button) => button.addEventListener("click", () => {
+    category = button.dataset.filter;
+    filters.forEach((other) => {
+      other.classList.toggle("is-active", other === button);
+      other.setAttribute("aria-pressed", String(other === button));
+    });
+    applyFilters();
+  }));
+  search.addEventListener("input", applyFilters);
+}
+
+// ---------------------------------------------------------- Live status
+const root = document.querySelector("[data-live-status]");
+let poller = null;
+
+bindForms(document, (form, result) => {
+  // Controls also land in the console log, so the console holds the full history.
+  if (form.closest("[data-panel=controls]")) consoleApi.append(result.command, result);
+  // Kicks, bans and map changes show up on the next poll; don't wait for it.
+  poller?.refreshNow();
+});
+
+function playerForm(urlTemplate, player, action, label, confirmText, extra = {}) {
   const form = document.createElement("form");
   form.method = "post";
   form.action = urlTemplate.replace("__USERID__", encodeURIComponent(player.userid));
-  form.addEventListener("submit", (event) => {
-    if (!window.confirm(`${label === "Kick" ? "Kick" : "Ban"} ${player.name}?`)) event.preventDefault();
-  });
+  form.dataset.async = "";
+  form.dataset.confirm = confirmText;
   for (const [name, value] of Object.entries({ action, ...extra })) {
     const input = document.createElement("input");
     input.type = "hidden";
@@ -32,7 +99,7 @@ function playerActionForm(urlTemplate, player, action, label, extra = {}) {
     form.append(input);
   }
   const button = document.createElement("button");
-  button.className = "btn danger small";
+  button.className = "btn btn-danger-quiet btn-sm";
   button.textContent = label;
   form.append(button);
   return form;
@@ -41,17 +108,16 @@ function playerActionForm(urlTemplate, player, action, label, extra = {}) {
 function renderPlayers(tbody, players, urlTemplate) {
   const rows = players.map((player) => {
     const row = document.createElement("tr");
-    for (const [value, className] of [[player.name], [player.userid], [player.steamid, "mono"]]) {
+    for (const value of [player.name, player.userid, player.steamid || "—"]) {
       const cell = document.createElement("td");
       cell.textContent = value ?? "";
-      if (className) cell.className = className;
       row.append(cell);
     }
     const actions = document.createElement("div");
     actions.className = "player-actions";
     actions.append(
-      playerActionForm(urlTemplate, player, "kick", "Kick"),
-      playerActionForm(urlTemplate, player, "ban", "Permanent ban", { minutes: "0" }),
+      playerForm(urlTemplate, player, "kick", "Kick", `Kick ${player.name}?`),
+      playerForm(urlTemplate, player, "ban", "Ban", `Ban ${player.name} permanently?`, { minutes: "0" }),
     );
     const cell = document.createElement("td");
     cell.append(actions);
@@ -64,28 +130,37 @@ function renderPlayers(tbody, players, urlTemplate) {
 if (root) {
   const field = (name) => root.querySelector(`[data-field="${name}"]`);
   const indicator = createLiveIndicator(root.querySelector("[data-live-indicator]"));
-  const refreshButton = root.querySelector("[data-action='refresh-now']");
   const urlTemplate = root.dataset.playerActionUrl;
   let playersSignature = null;
 
   function render(server) {
-    const { status } = server;
-    applyPill(field("pill"), statusPill(server));
-
+    const { status, match } = server;
     const online = status.state === "online";
-    field("details").hidden = !online;
-    field("message").hidden = online;
-    field("message").textContent =
-      status.state === "offline" ? `Could not reach the server: ${status.error}` :
-      status.state === "unconfigured" ? "Add an RCON password in server settings to see live status." :
-      "Checking status…";
-    field("message").classList.toggle("rcon-error", status.state === "offline");
-    if (!online) return;
 
-    field("hostname").textContent = status.hostname;
-    field("map").textContent = status.map;
-    field("humans").textContent = status.humans;
-    field("bots").textContent = status.bots;
+    applyPill(field("pill"), statusPill(server));
+    field("scoreboard").classList.toggle("is-live", Boolean(match?.match_running));
+    if (match) {
+      field("team1").textContent = match.team1;
+      field("team2").textContent = match.team2;
+    }
+    field("map").textContent = online ? prettyMap(status.map) : "vs";
+    field("counts").textContent = online ? playerCounts(status) : "";
+    field("hostname").textContent = online ? status.hostname : "";
+
+    const message = field("message");
+    message.hidden = online;
+    message.classList.toggle("is-error", status.state === "offline");
+    message.textContent =
+      status.state === "offline" ? `Can’t reach the server: ${status.error}. Check that it is running and that the RCON port and password are right.` :
+      status.state === "unconfigured" ? "Add the RCON password in Edit server to see who is playing." :
+      "Checking status…";
+
+    if (!online) {
+      field("players-table").hidden = true;
+      field("players-empty").hidden = true;
+      playersSignature = null;
+      return;
+    }
 
     // Only rebuild the table when the players change, so a button under the
     // cursor is not replaced every 2 seconds.
@@ -93,12 +168,12 @@ if (root) {
     if (signature !== playersSignature) {
       playersSignature = signature;
       renderPlayers(field("players"), status.players, urlTemplate);
-      field("players-table").hidden = status.players.length === 0;
-      field("players-empty").hidden = status.players.length !== 0;
     }
+    field("players-table").hidden = status.players.length === 0;
+    field("players-empty").hidden = status.players.length !== 0;
   }
 
-  const poller = createPoller(
+  poller = createPoller(
     (signal) => fetchServerStatuses({ serverId: root.dataset.serverId, signal }),
     {
       interval: Number(root.dataset.pollInterval) || 2000,
@@ -119,6 +194,6 @@ if (root) {
     },
   );
 
-  refreshButton.addEventListener("click", () => poller.refreshNow());
+  root.querySelector("[data-action='refresh-now']").addEventListener("click", () => poller.refreshNow());
   poller.start();
 }

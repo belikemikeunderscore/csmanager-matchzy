@@ -61,11 +61,6 @@ def matchzy_config(setup):
     }
 
 
-def event_name(payload):
-    if not isinstance(payload, dict):
-        return "MatchZy event"
-    return payload.get("event", payload.get("event_name", "MatchZy event"))
-
 
 def match_states(all_events=None):
     """Per server: whether a match is live and the team names it is played with.

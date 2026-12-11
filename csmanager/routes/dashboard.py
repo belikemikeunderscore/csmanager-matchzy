@@ -2,6 +2,7 @@ from flask import Blueprint, render_template
 
 from .. import matches, storage
 from ..auth import login_required
+from ..event_format import describe_event
 
 bp = Blueprint("main", __name__)
 
@@ -20,10 +21,11 @@ def dashboard():
             "match_team1": state.get("team1"),
             "match_team2": state.get("team2"),
         })
+    recent = [{**event, "info": describe_event(event.get("payload"))} for event in all_events[:15]]
     return render_template(
         "dashboard.html",
         servers=dashboard_servers,
-        recent=all_events[:12],
+        live_count=sum(1 for s in dashboard_servers if s["match_running"]),
+        recent=recent,
         total_events=len(all_events),
-        event_name=matches.event_name,
     )
