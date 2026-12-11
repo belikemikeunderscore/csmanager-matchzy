@@ -3,7 +3,7 @@ import secrets
 
 from flask import Blueprint, jsonify, request
 
-from .. import matches, storage
+from .. import matches, series, storage
 
 bp = Blueprint("matchzy", __name__, url_prefix="/api/matchzy")
 
@@ -36,4 +36,5 @@ def events(server_id):
     if payload is None:
         return jsonify(error="Expected JSON body"), 400
     storage.add_event(server, payload)
+    series.handle_event(server_id, payload)
     return jsonify(ok=True), 200

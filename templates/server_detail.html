@@ -36,13 +36,14 @@
          data-player-action-url="{{ url_for('servers.player_action', server_id=server.id, userid=0)|replace('/players/0/', '/players/__USERID__/') }}"
          aria-label="Live status">
   <div class="scoreboard{% if match.match_running %} is-live{% endif %}" data-field="scoreboard">
-    <div class="scoreboard-team is-ct"><span class="scoreboard-side">CT</span><span class="scoreboard-name" data-field="team1">{{ match.team1 }}</span></div>
+    <div class="scoreboard-team is-ct"><span class="scoreboard-side">CT</span><span class="scoreboard-name" data-field="team1">{{ match.team1 }}</span><span class="scoreboard-wins" data-field="wins1" hidden></span></div>
     <div class="scoreboard-center">
       <span class="pill{% if match.match_running %} pill-live{% endif %}" data-field="pill">{{ 'Live match' if match.match_running else 'Checking' }}</span>
       <span class="scoreboard-map" data-field="map">vs</span>
+      <span class="scoreboard-score" data-field="score" hidden></span>
       <span class="scoreboard-counts" data-field="counts">Checking status…</span>
     </div>
-    <div class="scoreboard-team is-t"><span class="scoreboard-name" data-field="team2">{{ match.team2 }}</span><span class="scoreboard-side">T</span></div>
+    <div class="scoreboard-team is-t"><span class="scoreboard-wins" data-field="wins2" hidden></span><span class="scoreboard-name" data-field="team2">{{ match.team2 }}</span><span class="scoreboard-side">T</span></div>
   </div>
 
   <div class="players">
@@ -79,61 +80,64 @@
   <section class="tab-panel{% if active_tab == 'match' %} is-active{% endif %}" id="panel-match" role="tabpanel" aria-labelledby="tab-match" data-panel="match">
     {{ tab_notice('match') }}
     <div class="match-layout">
-      <form method="post" action="{{ url_for('servers.team_manager', server_id=server.id) }}" class="setup">
-        <fieldset class="setup-group">
-          <legend>Teams</legend>
-          <div class="team-fields">
-            <div class="field team-field is-ct">
-              <label for="team1_name">Team 1 <span class="side-tag">starts CT</span></label>
-              <input id="team1_name" name="team1_name" maxlength="32" required value="{{ team_setup.names.team1 }}">
+      <div class="match-main">
+        {# Series tracker: rendered by static/js/series-tracker.js from this JSON and every poll. #}
+        <section class="tracker" data-series-tracker
+                 data-action-url="{{ url_for('servers.series_action', server_id=server.id, action='__ACTION__') }}"
+                 {% if not series %}hidden{% endif %} aria-label="Series">
+          <script type="application/json" data-series-initial>{{ series|tojson }}</script>
+          <noscript>{% if series %}<p>{{ series.team1 }} vs {{ series.team2 }}: {{ series.status }}.</p>{% endif %}</noscript>
+        </section>
+
+        {% if not series %}
+        <form method="post" action="{{ url_for('servers.team_manager', server_id=server.id) }}" class="setup" data-setup-form>
+          <p class="tab-intro">The veto happens in real life. Enter the teams and the maps in play order, then start the series: the panel loads each map, sets the team names and moves to the next map when one ends. Players join their team and type <code>.ready</code>.</p>
+          <fieldset class="setup-group">
+            <legend>Teams</legend>
+            <div class="team-fields">
+              <div class="field team-field is-ct">
+                <label for="team1_name">Team 1 <span class="side-tag">starts CT</span></label>
+                <input id="team1_name" name="team1_name" maxlength="32" required value="{{ team_setup.names.team1 }}">
+              </div>
+              <div class="field team-field is-t">
+                <label for="team2_name">Team 2 <span class="side-tag">starts T</span></label>
+                <input id="team2_name" name="team2_name" maxlength="32" required value="{{ team_setup.names.team2 }}">
+              </div>
             </div>
-            <div class="field team-field is-t">
-              <label for="team2_name">Team 2 <span class="side-tag">starts T</span></label>
-              <input id="team2_name" name="team2_name" maxlength="32" required value="{{ team_setup.names.team2 }}">
+          </fieldset>
+
+          <fieldset class="setup-group">
+            <legend>Maps</legend>
+            <div class="format-fields">
+              <div class="field">
+                <label for="num_maps">Series</label>
+                <select id="num_maps" name="num_maps" data-num-maps>
+                  {% for n in (1, 3, 5) %}<option value="{{ n }}" {% if team_setup.num_maps == n %}selected{% endif %}>Best of {{ n }}</option>{% endfor %}
+                </select>
+              </div>
             </div>
+            <ol class="pool" role="list">
+              {% for i in range(5) %}
+              {% set chosen = team_setup.maps[i] if i < team_setup.maps|length else map_pool[i] %}
+              <li class="pool-slot" data-map-slot="{{ i }}">
+                <label for="map_{{ i }}" class="pool-number"><span class="visually-hidden">Map </span>{{ i + 1 }}</label>
+                <select id="map_{{ i }}" name="maps">
+                  {% for map_name in map_pool %}<option value="{{ map_name }}" {% if map_name == chosen %}selected{% endif %}>{{ map_labels[map_name] }}</option>{% endfor %}
+                </select>
+              </li>
+              {% endfor %}
+            </ol>
+            <p class="hint" data-maps-hint>Maps are played in this order. A series ends early once a team has won enough maps.</p>
+            <p class="field-error" data-pool-warning hidden>Each map can only be played once. Change the highlighted maps.</p>
+          </fieldset>
+
+          <div class="setup-actions">
+            <button type="submit" class="btn" name="save" value="1">Save setup</button>
+            <button type="submit" class="btn btn-primary" name="start" value="1" data-start-series>Start series</button>
           </div>
-        </fieldset>
-
-        <fieldset class="setup-group">
-          <legend>Format</legend>
-          <div class="format-fields">
-            <div class="field">
-              <label for="num_maps">Series</label>
-              <select id="num_maps" name="num_maps">
-                {% for n in (1, 3, 5) %}<option value="{{ n }}" {% if team_setup.num_maps == n %}selected{% endif %}>Best of {{ n }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="field">
-              <label for="veto_first">Starts the veto</label>
-              <select id="veto_first" name="veto_first">
-                <option value="team1" {% if team_setup.veto_first == 'team1' %}selected{% endif %}>Team 1</option>
-                <option value="team2" {% if team_setup.veto_first == 'team2' %}selected{% endif %}>Team 2</option>
-              </select>
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset class="setup-group">
-          <legend>Veto pool</legend>
-          <p class="hint">Order the seven maps. Captains ban and pick in-game with <code>.ban</code> and <code>.pick</code>.</p>
-          <ol class="pool" role="list">
-            {% for i in range(map_pool|length) %}
-            <li class="pool-slot">
-              <label for="map_order_{{ i }}" class="pool-number">{{ i + 1 }}</label>
-              <select id="map_order_{{ i }}" name="map_order" required>
-                {% for map_name in map_pool %}<option value="{{ map_name }}" {% if map_name == team_setup.map_order[i] %}selected{% endif %}>{{ map_labels[map_name] }}</option>{% endfor %}
-              </select>
-            </li>
-            {% endfor %}
-          </ol>
-          <p class="field-error" data-pool-warning hidden>Each map can only appear once. Fix the highlighted slots before saving.</p>
-        </fieldset>
-
-        <div class="setup-actions">
-          <button type="submit" class="btn" name="save" value="1">Save setup</button>
-          <button type="submit" class="btn btn-primary" name="apply" value="1">Save and load into MatchZy</button>
-        </div>
-      </form>
+        </form>
+        {% endif %}
+      </div>
 
       {% include "partials/_discord_message.html" %}
     </div>

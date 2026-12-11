@@ -1,16 +1,7 @@
-"""Pre-match team setup and live match state derived from MatchZy events."""
-from . import config, storage
+"""Pre-match setup (teams, format, maps in play order) and match state for the UI."""
+from . import config, series, storage
 
 VALID_SERIES = (1, 3, 5)
-VALID_VETO_FIRST = ("team1", "team2")
-
-
-def is_valid_map_order(map_order):
-    return (
-        isinstance(map_order, list)
-        and len(map_order) == len(config.MAP_POOL)
-        and set(map_order) == set(config.MAP_POOL)
-    )
 
 
 def setup_team_names(setup):
@@ -23,18 +14,30 @@ def setup_team_names(setup):
     }
 
 
+def validate_maps(maps, num_maps):
+    """Error message for a map list, or None when it is valid."""
+    if num_maps not in VALID_SERIES:
+        return "Choose best of 1, 3 or 5."
+    if len(maps) != num_maps:
+        return f"Choose {num_maps} {'map' if num_maps == 1 else 'maps'}."
+    if any(name not in config.MAP_POOL for name in maps):
+        return "Choose maps from the list."
+    if len(set(maps)) != len(maps):
+        return "Each map can only be played once in a series."
+    return None
+
+
 def normalize_setup(setup):
-    """Return a complete, valid setup, replacing any invalid stored value with its default."""
+    """A complete, valid setup; invalid stored values fall back to defaults."""
     setup = setup if isinstance(setup, dict) else {}
-    map_order = setup.get("map_order")
-    num_maps = setup.get("num_maps")
-    veto_first = setup.get("veto_first")
-    return {
-        "names": setup_team_names(setup),
-        "map_order": map_order if is_valid_map_order(map_order) else config.MAP_POOL[:],
-        "num_maps": num_maps if num_maps in VALID_SERIES else 3,
-        "veto_first": veto_first if veto_first in VALID_VETO_FIRST else "team1",
-    }
+    num_maps = setup.get("num_maps") if setup.get("num_maps") in VALID_SERIES else 3
+    maps = setup.get("maps")
+    if not isinstance(maps, list) or validate_maps(maps, num_maps):
+        # Older setups stored a 7-map veto pool order: keep its first maps.
+        order = setup.get("map_order") if isinstance(setup.get("map_order"), list) else []
+        order = [m for m in order if m in config.MAP_POOL]
+        maps = list(dict.fromkeys(order + config.MAP_POOL))[:num_maps]
+    return {"names": setup_team_names(setup), "num_maps": num_maps, "maps": maps}
 
 
 def get_setup(server_id):
@@ -48,24 +51,23 @@ def clean_team_name(value, fallback):
 
 
 def matchzy_config(setup):
-    """JSON body MatchZy downloads through matchzy_loadmatch_url."""
+    """JSON for /api/matchzy/match-config. Kept for servers configured with that URL;
+    the panel itself no longer loads match configs (the veto happens IRL)."""
     return {
         "team1": {"name": setup["names"]["team1"], "players": {}},
         "team2": {"name": setup["names"]["team2"], "players": {}},
         "num_maps": setup["num_maps"],
-        "maplist": setup["map_order"],
-        "skip_veto": False,
-        "veto_first": setup["veto_first"],
-        "players_per_team": 5,
+        "maplist": setup["maps"],
+        "skip_veto": True,
         "clinch_series": True,
     }
-
 
 
 def match_states(all_events=None):
     """Per server: whether a match is live and the team names it is played with.
 
-    events.json is newest-first, so the first matching event per server wins.
+    A running panel series wins; otherwise the newest MatchZy events decide
+    (events.json is newest-first, so the first matching event per server wins).
     """
     all_events = storage.list_events() if all_events is None else all_events
     setups = storage.list_team_setups()
@@ -77,7 +79,7 @@ def match_states(all_events=None):
         if not server_id or not isinstance(payload, dict):
             continue
         name = payload.get("event", payload.get("event_name", ""))
-        if server_id not in latest_state and name in ("going_live", "series_end"):
+        if server_id not in latest_state and name in ("going_live", "series_end", "map_result"):
             latest_state[server_id] = name
         if server_id not in latest_names:
             team1, team2 = payload.get("team1") or {}, payload.get("team2") or {}
@@ -87,6 +89,14 @@ def match_states(all_events=None):
     states = {}
     for server in storage.list_servers():
         server_id = server.get("id")
+        running = series.get(server_id)
+        if running and running["status"] in series.ACTIVE:
+            states[server_id] = {
+                "match_running": running["status"] == "live",
+                "team1": running["team1"],
+                "team2": running["team2"],
+            }
+            continue
         saved = setup_team_names(setups.get(server_id))
         event_team1, event_team2 = latest_names.get(server_id, (None, None))
         states[server_id] = {

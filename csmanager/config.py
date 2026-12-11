@@ -11,7 +11,7 @@ TEAMS_FILE = DATA_DIR / "teams.json"
 
 MAX_STORED_EVENTS = 1000
 
-# Default seven-map CS2 veto pool used by the pre-match setup.
+# Active Duty maps offered in the series setup.
 MAP_POOL = [
     "de_dust2", "de_mirage", "de_inferno", "de_nuke",
     "de_ancient", "de_anubis", "de_overpass",
@@ -48,3 +48,20 @@ STATUS_MAX_WORKERS = 8
 
 # RCON timeout for admin actions (seconds).
 ACTION_RCON_TIMEOUT = 12
+
+# --- IRL-veto series ------------------------------------------------------
+SERIES_FILE = DATA_DIR / "series.json"
+# Seconds to wait after a map ends before loading the next one, so players
+# see the final scoreboard.
+NEXT_MAP_DELAY = 15
+# How often the background ticker advances running series (seconds).
+SERIES_TICK_SECONDS = 2
+# If the server has not switched to the expected map after this long, send
+# the map change again (seconds), at most MAP_LOAD_RETRIES times.
+MAP_LOAD_TIMEOUT = 60
+MAP_LOAD_RETRIES = 3
+# MatchZy admin commands (chat .team1 / .team2 / .map). Older MatchZy builds
+# used css_ctname / css_tname for the names: change them here if needed.
+TEAM1_NAME_COMMAND = 'css_team1 "{name}"'
+TEAM2_NAME_COMMAND = 'css_team2 "{name}"'
+MAP_COMMAND = 'css_map "{map}"'

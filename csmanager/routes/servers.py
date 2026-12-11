@@ -9,7 +9,7 @@ import uuid
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 
-from .. import config, matches, rcon, status_service, storage
+from .. import config, matches, rcon, series, status_service, storage
 from ..auth import login_required
 from ..discord import build_discord_message
 from ..event_format import describe_event
@@ -48,6 +48,7 @@ def render_server_page(server, notice=None, tab="match"):
         map_labels=config.MAP_LABELS,
         manual_maps=config.MANUAL_MAPS,
         discord_message=build_discord_message(server, setup["names"]),
+        series=series.get(server["id"]),
         match=matches.match_states().get(server["id"]) or {"match_running": False, **setup["names"]},
         notice=notice,
         active_tab=tab if tab in TABS or tab == "live" else "match",
@@ -153,62 +154,74 @@ def rcon_console(server_id):
     return _send(server, command, tab="console", timeout=10)
 
 
-@bp.post("/<server_id>/teams")
-@login_required
-def team_manager(server_id):
-    server = storage.get_server(server_id)
-    if not server:
-        return _missing_server()
-
+def _setup_from_form():
+    """Read the Match tab form. Returns (setup, error)."""
     names = {
         "team1": matches.clean_team_name(request.form.get("team1_name"), config.DEFAULT_TEAM_NAMES["team1"]),
         "team2": matches.clean_team_name(request.form.get("team2_name"), config.DEFAULT_TEAM_NAMES["team2"]),
     }
-    map_order = request.form.getlist("map_order")
-    if not matches.is_valid_map_order(map_order):
-        return respond(server, tab="match", error="Use each of the seven maps exactly once in the veto pool.")
-
     try:
         num_maps = int(request.form.get("num_maps", "3"))
     except ValueError:
         num_maps = 0
-    if num_maps not in matches.VALID_SERIES:
-        return respond(server, tab="match", error="Choose BO1, BO3 or BO5.")
+    # Without JavaScript all five map fields are sent: the first num_maps count.
+    maps = [m.strip() for m in request.form.getlist("maps")][:max(num_maps, 0)]
+    error = matches.validate_maps(maps, num_maps)
+    if not error and names["team1"].casefold() == names["team2"].casefold():
+        error = "The two teams need different names."
+    return {"names": names, "num_maps": num_maps, "maps": maps}, error
 
-    veto_first = request.form.get("veto_first", "team1")
-    if veto_first not in matches.VALID_VETO_FIRST:
-        veto_first = "team1"
 
-    storage.save_team_setup(server_id, {
-        "names": names, "map_order": map_order, "num_maps": num_maps, "veto_first": veto_first,
-    })
+@bp.post("/<server_id>/teams")
+@login_required
+def team_manager(server_id):
+    """Save the Match tab (teams, format, maps) and optionally start the series."""
+    server = storage.get_server(server_id)
+    if not server:
+        return _missing_server()
 
-    if request.form.get("apply") != "1":
+    setup, error = _setup_from_form()
+    if error:
+        return respond(server, tab="match", error=error)
+    storage.save_team_setup(server_id, setup)
+
+    if request.form.get("start") != "1":
         return respond(server, tab="match", output="Setup saved. The Discord announcement now uses these team names.")
-
+    if series.is_active(server_id):
+        return respond(server, tab="match", error="Setup saved, but a series is already running on this server. End it first.")
     if not server.get("rcon_password"):
-        return respond(server, tab="match", error="Setup saved, but not loaded: add the RCON password in Edit server first.")
+        return respond(server, tab="match", error="Setup saved, but the series can't start: add the RCON password in Edit server first.")
 
-    # MatchZy fetches this authenticated JSON config from the panel itself.
-    public_base = request.url_root.rstrip("/")
-    if any(ch in public_base for ch in '";\r\n'):
-        return respond(server, tab="match", error="Setup saved, but not loaded: the panel address contains characters MatchZy cannot use.")
-    config_url = f"{public_base}{url_for('matchzy.match_config', server_id=server_id)}"
-    header_name = server.get("event_header") or "Authorization"
-    header_token = server.get("event_token") or ""
-    if not header_token or any(ch in header_name + header_token for ch in '";\r\n'):
-        return respond(server, tab="match", error="Setup saved, but not loaded: the MatchZy header or secret is missing or invalid. Fix it in Edit server.")
+    series.start(server, setup["names"]["team1"], setup["names"]["team2"], setup["maps"])
+    labels = ", ".join(config.MAP_LABELS.get(m, m) for m in setup["maps"])
+    return respond(server, tab="match", output=f"Series started: {labels}. The panel is loading map 1 and will set the team names.")
 
-    command = f'matchzy_loadmatch_url "{config_url}" "{header_name}" "{header_token}"'
-    try:
-        output = rcon.run_rcon(server, command, timeout=20)
-    except rcon.RconError as exc:
-        return respond(server, tab="match", command="matchzy_loadmatch_url", error=f"Setup saved, but MatchZy could not load it: {exc}")
-    return respond(
-        server, tab="match", command="matchzy_loadmatch_url",
-        output=(f"Loaded into MatchZy: {names['team1']} vs {names['team2']}, BO{num_maps}, "
-                f"{names[veto_first]} starts the veto.\n\n{output}"),
-    )
+
+@bp.post("/<server_id>/series/<action>")
+@login_required
+def series_action(server_id, action):
+    """Admin overrides for the running series."""
+    server = storage.get_server(server_id)
+    if not server:
+        return _missing_server()
+    if action == "result":
+        winner = request.form.get("winner")
+        if winner not in ("team1", "team2"):
+            return respond(server, tab="match", error="Choose which team won the map.")
+        ok, error = series.set_result(server_id, winner)
+        message = "Result saved."
+    elif action == "reload":
+        ok, error = series.reload_map(server_id)
+        message = "Reloading the current map. Team names are set again once it loads."
+    elif action == "cancel":
+        ok, error = series.cancel(server_id)
+        message = "Series ended."
+    elif action == "dismiss":
+        series.forget(server_id)
+        ok, error, message = True, None, "Ready for a new series."
+    else:
+        return respond(server, tab="match", error="Unknown series action.")
+    return respond(server, tab="match", output=message if ok else None, error=None if ok else error)
 
 
 @bp.post("/<server_id>/matchzy")

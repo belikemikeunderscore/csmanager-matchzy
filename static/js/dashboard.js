@@ -3,6 +3,7 @@ import { fetchServerStatuses, redirectIfSignedOut } from "./api.js";
 import { createLiveIndicator } from "./live-indicator.js";
 import { localizeTimes } from "./local-time.js";
 import { createPoller } from "./poller.js";
+import { isActive, seriesHeadline } from "./series-format.js";
 import { applyPill, prettyMap, statusPill, statusSummary } from "./server-status.js";
 
 const root = document.querySelector("[data-dashboard]");
@@ -10,7 +11,8 @@ localizeTimes();
 
 function renderCard(card, server) {
   const field = (name) => card.querySelector(`[data-field="${name}"]`);
-  const { status, match } = server;
+  const { status, match, series } = server;
+  const running = isActive(series);
 
   card.classList.toggle("is-live", Boolean(match?.match_running));
   card.classList.toggle("is-stale", Boolean(status.stale));
@@ -20,10 +22,12 @@ function renderCard(card, server) {
     field("team1").textContent = match.team1;
     field("team2").textContent = match.team2;
   }
-  field("map").textContent = status.state === "online" ? prettyMap(status.map) : "vs";
+  // During a series the middle shows maps won; otherwise the current map.
+  field("map").textContent = running ? `${series.wins.team1}–${series.wins.team2}` : (status.state === "online" ? prettyMap(status.map) : "vs");
+  field("map").title = running ? `Maps won, best of ${series.bo}` : "";
 
   const summary = field("summary");
-  summary.textContent = statusSummary(server);
+  summary.textContent = running ? seriesHeadline(series) : statusSummary(server);
   summary.dataset.state = status.state;
   summary.title = status.error || "";
 }

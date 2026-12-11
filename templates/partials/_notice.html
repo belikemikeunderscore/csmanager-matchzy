@@ -1,7 +1,8 @@
 {# Result of the last action. JS builds the same markup in static/js/actions.js. #}
 {% if notice %}
 <div class="notice {{ 'is-ok' if notice.ok else 'is-error' }}" role="status">
-  <p class="notice-title">{{ notice.error if not notice.ok else ('Sent ' ~ notice.command if notice.command else 'Done') }}</p>
-  {% if notice.ok and notice.output %}<pre class="notice-output">{{ notice.output }}</pre>{% endif %}
+  {% if not notice.ok %}<p class="notice-title">{{ notice.error }}</p>
+  {% elif notice.command %}<p class="notice-title">Sent {{ notice.command }}</p>{% if notice.output %}<pre class="notice-output">{{ notice.output }}</pre>{% endif %}
+  {% else %}<p class="notice-title">{{ notice.output or 'Done' }}</p>{% endif %}
 </div>
 {% endif %}

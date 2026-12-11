@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
-from .. import matches, status_service, storage
+from .. import matches, series, status_service, storage
 from ..auth import login_required
 
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -30,6 +30,7 @@ def servers_status():
             "name": server.get("name"),
             "status": statuses[server_id],
             "match": states.get(server_id, {"match_running": False}),
+            "series": series.get(server_id),
         })
 
     response = jsonify(servers=payload, generated_at=datetime.now(timezone.utc).isoformat())

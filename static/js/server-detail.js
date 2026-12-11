@@ -6,6 +6,8 @@ import { initConsole } from "./console.js";
 import { createLiveIndicator } from "./live-indicator.js";
 import { localizeTimes } from "./local-time.js";
 import { createPoller } from "./poller.js";
+import { currentMap, isActive } from "./series-format.js";
+import { createSeriesTracker } from "./series-tracker.js";
 import { applyPill, playerCounts, prettyMap, statusPill } from "./server-status.js";
 import { initTabs } from "./tabs.js";
 
@@ -18,31 +20,67 @@ const consoleApi = initConsole(
   document.querySelector("[data-console-log]"),
 );
 
-// ------------------------------------------------------------ Veto pool check
-// Flag a map chosen twice before the form is sent, instead of after.
-const setupForm = document.querySelector(".setup");
-function checkPool() {
-  const slots = [...document.querySelectorAll(".pool-slot")];
-  const counts = {};
-  slots.forEach((slot) => {
-    const value = slot.querySelector("select").value;
-    counts[value] = (counts[value] || 0) + 1;
+// ------------------------------------------------------------- Series setup
+// Show one map field per map in the series (BO1 → 1, BO3 → 3, BO5 → 5) and
+// flag a map chosen twice before the form is sent.
+const setupForm = document.querySelector("[data-setup-form]");
+if (setupForm) {
+  const format = setupForm.querySelector("[data-num-maps]");
+  const slots = [...setupForm.querySelectorAll("[data-map-slot]")];
+  const warning = setupForm.querySelector("[data-pool-warning]");
+
+  const visibleSlots = () => slots.slice(0, Number(format.value));
+
+  function syncSlots() {
+    slots.forEach((slot, index) => {
+      const shown = index < Number(format.value);
+      slot.hidden = !shown;
+      slot.querySelector("select").disabled = !shown; // hidden maps are not sent
+    });
+    return checkMaps();
+  }
+
+  function checkMaps() {
+    const counts = {};
+    visibleSlots().forEach((slot) => {
+      const value = slot.querySelector("select").value;
+      counts[value] = (counts[value] || 0) + 1;
+    });
+    let duplicates = false;
+    slots.forEach((slot, index) => {
+      const duplicate = index < Number(format.value) && counts[slot.querySelector("select").value] > 1;
+      slot.classList.toggle("is-duplicate", duplicate);
+      duplicates ||= duplicate;
+    });
+    warning.hidden = !duplicates;
+    return !duplicates;
+  }
+
+  format.addEventListener("change", syncSlots);
+  setupForm.addEventListener("change", (event) => {
+    if (event.target.name === "maps") checkMaps();
   });
-  let duplicates = false;
-  slots.forEach((slot) => {
-    const duplicate = counts[slot.querySelector("select").value] > 1;
-    slot.classList.toggle("is-duplicate", duplicate);
-    duplicates ||= duplicate;
+  setupForm.addEventListener("submit", (event) => {
+    if (!checkMaps()) {
+      event.preventDefault();
+      return;
+    }
+    if (event.submitter?.hasAttribute("data-start-series")) {
+      const maps = visibleSlots().map((slot) => {
+        const select = slot.querySelector("select");
+        return select.options[select.selectedIndex].text;
+      });
+      const team1 = setupForm.querySelector("#team1_name").value;
+      const team2 = setupForm.querySelector("#team2_name").value;
+      if (!window.confirm(`Start ${team1} vs ${team2}, best of ${maps.length}: ${maps.join(", ")}?\n\nThe server changes to ${maps[0]} now.`)) {
+        event.preventDefault();
+      }
+    }
   });
-  document.querySelector("[data-pool-warning]").hidden = !duplicates;
-  return !duplicates;
+  syncSlots();
 }
-setupForm?.addEventListener("change", (event) => {
-  if (event.target.name === "map_order") checkPool();
-});
-setupForm?.addEventListener("submit", (event) => {
-  if (!checkPool()) event.preventDefault();
-});
+
+const tracker = createSeriesTracker(document.querySelector("[data-series-tracker]"));
 
 // ------------------------------------------------------------- Activity tab
 const activityList = document.querySelector("[data-activity-list]");
@@ -134,8 +172,9 @@ if (root) {
   let playersSignature = null;
 
   function render(server) {
-    const { status, match } = server;
+    const { status, match, series } = server;
     const online = status.state === "online";
+    const running = isActive(series);
 
     applyPill(field("pill"), statusPill(server));
     field("scoreboard").classList.toggle("is-live", Boolean(match?.match_running));
@@ -143,7 +182,21 @@ if (root) {
       field("team1").textContent = match.team1;
       field("team2").textContent = match.team2;
     }
-    field("map").textContent = online ? prettyMap(status.map) : "vs";
+    tracker.update(series);
+
+    // During a series the centre shows which map of the series is on and its score.
+    const map = running ? currentMap(series) : null;
+    field("map").textContent = map ? `${map.label}, map ${series.current + 1} of ${series.bo}` : (online ? prettyMap(status.map) : "vs");
+    field("score").hidden = !map || !["live", "completed"].includes(map.status);
+    if (map) field("score").textContent = `${map.score_team1}–${map.score_team2}`;
+    for (const team of ["team1", "team2"]) {
+      const badge = field(team === "team1" ? "wins1" : "wins2");
+      badge.hidden = !series || series.bo === 1;
+      if (series) {
+        badge.textContent = series.wins[team];
+        badge.title = `Maps won by ${series[team]}`;
+      }
+    }
     field("counts").textContent = online ? playerCounts(status) : "";
     field("hostname").textContent = online ? status.hostname : "";
 

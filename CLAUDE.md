@@ -5,10 +5,12 @@ Flask backend talking to servers over Source RCON and receiving MatchZy webhook
 events. No database: JSON files in `data/`. Frontend is Jinja templates + vanilla
 ES modules (no framework, no build step).
 
-Goal: map vetoes happen in real life (IRL). Admins enter the resulting teams,
-series format (BO1/BO3/BO5) and map order, and the panel automates server setup,
-map changes, live score tracking and multi-map series progression. That series
-flow is **not built yet** — see "Planned" below.
+Map vetoes happen in real life (IRL). Admins enter the two team names, the format
+(BO1/BO3/BO5) and the maps in play order; the panel loads each map, sets the team
+names through MatchZy, follows the score from MatchZy events and loads the next map
+until the series is decided. MatchZy's in-game veto and match configs
+(`matchzy_loadmatch_url`) are **not** used: they need players' Steam IDs, which we
+don't have. Players join their team and type `.ready`.
 
 ## Commands
 ```bash
@@ -26,17 +28,20 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
 
 ## Layout
 - `app.py` — entry point only (`create_app()`).
-- `csmanager/config.py` — paths, `MAP_POOL` (7 Active Duty maps), poll interval, RCON timeouts.
+- `csmanager/config.py` — paths, `MAP_POOL` (7 Active Duty maps), poll interval, RCON timeouts,
+  series timings and the MatchZy command templates (`TEAM1_NAME_COMMAND`, `MAP_COMMAND`, …).
 - `csmanager/storage.py` — JSON read/write under one lock; servers/events/teams/users helpers.
 - `csmanager/rcon.py` — Source RCON client; always go through `run_rcon(server, cmd, timeout)`.
 - `csmanager/status_parser.py` — parses `status` output (Source and CS2 formats).
 - `csmanager/status_service.py` — live status: 1.5 s cache, one RCON query in flight per server, thread pool.
-- `csmanager/matches.py` — pre-match setup validation, match state from events, MatchZy match-config JSON.
+- `csmanager/series.py` — the IRL-veto series state machine and its background ticker.
+- `csmanager/matches.py` — setup (teams, BO, maps) validation, match state for the UI.
 - `csmanager/event_format.py` — turns MatchZy event payloads into readable activity lines.
 - `csmanager/discord.py` — the Discord announcement (single source of its text).
 - `csmanager/routes/` — blueprints `main`, `servers`, `matchzy`, `api`; `auth` lives in `auth.py`.
 - `static/js/` — `api.js`, `poller.js`, `clipboard.js`, `live-indicator.js`, `server-status.js`,
-  `tabs.js`, `actions.js`, `console.js`, `local-time.js`, plus one entry script per page.
+  `tabs.js`, `actions.js`, `console.js`, `local-time.js`, `series-format.js`,
+  `series-tracker.js`, plus one entry script per page.
 - `templates/` — pages + `partials/`.
 
 ## How it works today
@@ -44,12 +49,11 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   every 2 s via `createPoller`: the next request starts only after the previous one
   ends, stale answers are dropped, polling pauses while the tab is hidden and stops
   on `pagehide`. Server side, `status_service` throttles RCON so tabs don't multiply load.
-- **Match running / team names** come from MatchZy events (`going_live`, `series_end`)
-  in `data/events.json` (newest first, max 1000).
-- **Pre-match:** team names, BO format and a 7-map pool order are saved in
-  `data/teams.json`; "Load setup into MatchZy" sends `matchzy_loadmatch_url` pointing
-  at `/api/matchzy/match-config/<id>`, and the veto runs in-game (`.ban` / `.pick`).
-  This is replaced by the IRL flow below once that is built.
+- **Match running / team names:** from the running series when there is one,
+  otherwise from MatchZy events in `data/events.json` (newest first, max 1000).
+- **Setup (Match tab):** team names, BO and exactly BO maps (unique, from `MAP_POOL`),
+  saved in `data/teams.json` as `{names, num_maps, maps}`. The form shows one map field
+  per map; without JS all five are sent and the server keeps the first `num_maps`.
 - **Discord announcement:** each server page has a copy button for this exact text
   (built in `csmanager/discord.py` from host:port and the saved team names):
   ```text
@@ -60,37 +64,41 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   [EQUIPA 2] - T
   ```
 
-## Planned: IRL veto & automated series flow
-1. **Setup form:** Team 1 and Team 2 names, a BO dropdown (BO1/BO3/BO5), and `X`
-   sequential map dropdowns (play order, 7 Active Duty maps) rendered to match `BO(X)`.
-   Replaces the current 7-map veto-pool form.
-2. **"Start Matches":** creates the series state in the backend and switches the page
-   to an **Active Match / Series Tracker** section. Immediately sends RCON to load
-   map 1 (`changelevel` / `map`) and set `mp_teamname_1` / `mp_teamname_2`.
-3. **Tracking:** once players ready up, track the active map (`Map 1 of 3`), every
-   map's status (`pending | warmup | live | completed`) and the live score
-   (Team 1 vs Team 2), via RCON/status queries, server logs or MatchZy events.
-4. **Progression:** on map end, record the score, re-apply team names/settings, and
-   load the next map until the series ends — including early clinch in BO3/BO5 and
-   manual admin override.
-5. **Tracker UI:** shown only once started and players are ready: `Map X of Y`, live
-   score, series map list, override/reset controls. Refreshed by the existing poller.
+## Series flow (`csmanager/series.py`)
+State per server in `data/series.json`:
+`{team1, team2, bo, maps: [{name, status, score_team1, score_team2, winner}], current,
+status, action, log}`.
 
-Implementation expectations:
-- **State model per server**, kept in Python and persisted under `data/`:
-  `server_id`, `team_1`, `team_2`, `bo_format` (1|3|5),
-  `maps: [{name, status, score_team_1, score_team_2}]`, `current_map_index`,
-  `series_status: idle | waiting_ready | live | completed`.
-  Transitions go through one module (e.g. `csmanager/series.py`) under a lock, so
-  they cannot race the 2-second polling.
-- **Map-end / score detection** must be reliable and idempotent: guard against
-  duplicate transitions (the same event or poll seen twice must not advance twice).
-  Options: MatchZy events already received at `/api/matchzy/events/<id>`, a
-  `logaddress_add` HTTP log listener, or RCON status/cvar queries.
-- **Separate endpoints/services** to start, read, advance and cancel/reset a series;
-  the series state is exposed through the polling API rather than a second loop.
-- New RCON commands go through `rcon.run_rcon` (with an explicit timeout and
-  `RconError` handling); never open raw sockets elsewhere.
+- `map.status`: `pending → loading → warmup → live → completed` (or `skipped`).
+- `series.status`: `waiting_ready ⇄ live → completed` (or `cancelled`).
+
+1. **Start series** (`POST /servers/<id>/teams` with `start=1`) creates the series and
+   queues loading map 1.
+2. The **ticker** (daemon thread started in `create_app`, every 2 s) is the only code
+   that sends RCON for a series: `css_map "<map>"`; once `status` shows that map,
+   `css_team1 "<name>"` / `css_team2 "<name>"` → `warmup`. A map that does not load in
+   60 s is sent again, at most 3 times.
+3. **MatchZy events** (`series.handle_event`, called from the webhook) only change state:
+   `going_live` → `live`; `round_end` → live score; `map_result` (or `series_end`, which is
+   all MatchZy sends per map without a loaded match) → `completed`.
+4. On completion: winner from the event (mapped by team name, since MatchZy's team1/2
+   can be swapped) or the score. If a team has `bo // 2 + 1` maps the series ends and the
+   rest are `skipped`; otherwise the next map loads after `NEXT_MAP_DELAY` (15 s).
+   A map with no winner (e.g. 0–0) waits for an admin to set the result.
+5. **Admin overrides** (`POST /servers/<id>/series/<result|reload|cancel|dismiss>`):
+   give the map to a team, reload the current map, end the series, clear a finished one.
+
+Rules for this code:
+- Every transition runs under `series._lock` and only from the expected state, so a
+  repeated event or tick can't advance twice. Plan RCON under the lock, send it after.
+- The series summary is exposed in `GET /api/servers/status` (`series` per server);
+  the tracker (`static/js/series-tracker.js`) re-renders from it only when it changes.
+- Run a single process (`python app.py` or one worker): each process starts a ticker.
+  Tests set `CSMANAGER_NO_TICKER=1` and call `series.tick(server)` themselves.
+- If the server's MatchZy build names the commands differently (older ones used
+  `css_ctname` / `css_tname`), change the templates in `config.py`, not the code.
+- `/api/matchzy/match-config/<id>` still answers (URL is public) but the panel no
+  longer loads match configs.
 
 ## Rules
 - Never change URLs under `/api/matchzy/`: game servers are configured with them.

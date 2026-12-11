@@ -41,4 +41,8 @@ def create_app():
         app.register_blueprint(blueprint)
 
     init_admin()
+
+    from . import series
+    if not app.config.get("TESTING") and os.environ.get("CSMANAGER_NO_TICKER") != "1":
+        series.start_ticker()
     return app

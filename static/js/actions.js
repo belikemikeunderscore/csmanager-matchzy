@@ -12,9 +12,10 @@ export function renderNotice(slot, result) {
   box.setAttribute("role", "status");
   const title = document.createElement("p");
   title.className = "notice-title";
-  title.textContent = result.ok ? (result.command ? `Sent ${result.command}` : "Done") : result.error;
+  // Without a command the output is a short message: show it as the title.
+  title.textContent = !result.ok ? result.error : result.command ? `Sent ${result.command}` : (result.output || "Done");
   box.append(title);
-  if (result.ok && result.output) {
+  if (result.ok && result.command && result.output) {
     const output = document.createElement("pre");
     output.className = "notice-output";
     output.textContent = result.output;
