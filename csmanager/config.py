@@ -50,7 +50,8 @@ STATUS_MAX_WORKERS = 8
 ACTION_RCON_TIMEOUT = 12
 
 # --- IRL-veto series ------------------------------------------------------
-SERIES_FILE = DATA_DIR / "series.json"
+# Own file name: an older data/series.json from another tool may exist with another format.
+SERIES_FILE = DATA_DIR / "series_state.json"
 # Seconds to wait after a map ends before loading the next one, so players
 # see the final scoreboard.
 NEXT_MAP_DELAY = 15

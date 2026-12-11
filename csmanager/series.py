@@ -35,9 +35,31 @@ _LOG_LIMIT = 60
 
 
 # --------------------------------------------------------------- persistence
+def _valid(series):
+    """True if an entry has the shape this module writes; anything else is ignored."""
+    try:
+        return (
+            isinstance(series, dict)
+            and all(isinstance(series.get(k), str) for k in ("id", "team1", "team2", "status"))
+            and series.get("bo") in (1, 3, 5)
+            and isinstance(series.get("maps"), list) and len(series["maps"]) == series["bo"]
+            and all(isinstance(m, dict) and isinstance(m.get("name"), str) and isinstance(m.get("status"), str)
+                    for m in series["maps"])
+            and isinstance(series.get("current"), int) and 0 <= series["current"] < series["bo"]
+            and isinstance(series.get("log"), list)
+        )
+    except TypeError:
+        return False
+
+
 def _load():
     data = storage.read_json(config.SERIES_FILE, {})
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    valid = {server_id: item for server_id, item in data.items() if _valid(item)}
+    if len(valid) != len(data):
+        log.warning("Ignoring %d malformed entries in %s", len(data) - len(valid), config.SERIES_FILE.name)
+    return valid
 
 
 def _save(data):

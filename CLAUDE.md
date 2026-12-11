@@ -65,7 +65,8 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   ```
 
 ## Series flow (`csmanager/series.py`)
-State per server in `data/series.json`:
+State per server in `data/series_state.json` (own name: a `data/series.json` from an older
+tool may exist; entries that do not match the schema are ignored, see `series._valid`):
 `{team1, team2, bo, maps: [{name, status, score_team1, score_team2, winner}], current,
 status, action, log}`.
 
