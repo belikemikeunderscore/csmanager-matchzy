@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}{{ server.name }} · MatchZy{% endblock %}{% block heading %}{{ server.name }}{% endblock %}{% block content %}
+<div class="page-head"><div><div class="eyebrow">SERVER DETAILS</div><h1>{{ server.name }}</h1><p class="muted mono">{{ server.host }}:{{ server.port }} · {{ server.region or 'No region' }}</p></div><div class="head-actions"><a class="btn ghost" href="{{ url_for('server_form',server_id=server.id) }}">Edit server</a><form method="post" action="{{ url_for('server_delete',server_id=server.id) }}" onsubmit="return confirm('Delete this server?')"><button class="btn danger">Delete</button></form></div></div>
+<div class="panel"><div class="section-head inside"><div><h2>MatchZy configuration</h2><p class="muted">Add these ConVars to your MatchZy server configuration.</p></div><span class="pill green">WEBHOOK READY</span></div><div class="config-line"><span>matchzy_remote_log_url</span><code>{{ request.url_root.rstrip('/') }}{{ url_for('matchzy_events',server_id=server.id) }}</code><button class="copy" onclick="navigator.clipboard.writeText({{ (request.url_root.rstrip('/') + url_for('matchzy_events',server_id=server.id))|tojson }})">Copy</button></div><div class="config-line"><span>matchzy_remote_log_header_key</span><code>{{ server.event_header }}</code><button class="copy" onclick="navigator.clipboard.writeText({{ server.event_header|tojson }})">Copy</button></div><div class="config-line"><span>matchzy_remote_log_header_value</span><code class="secret">{{ server.event_token }}</code><button class="copy" onclick="navigator.clipboard.writeText({{ server.event_token|tojson }})">Copy</button></div><p class="hint">Keep the webhook secret private. Anyone who knows it could submit forged events for this server.</p></div>
+<div class="panel"><div class="section-head inside"><div><h2>RCON console</h2><p class="muted">Send a Source RCON command directly to this server.</p></div></div><form method="post" action="{{ url_for('rcon',server_id=server.id) }}" class="rcon-form"><input name="command" placeholder="status" maxlength="500" required><button class="btn primary">Execute command</button></form>
+{% if rcon_error %}
+<div class="rcon-output error"><strong>RCON error:</strong> {{ rcon_error }}</div>
+{% endif %}
+{% if rcon_output is defined and rcon_output is not none %}
+<div class="rcon-result">
+    <div class="section-head"><strong>Output: {{ rcon_command }}</strong><button class="copy" onclick="navigator.clipboard.writeText(document.getElementById('rcon-output').innerText)">Copy output</button></div>
+    <pre id="rcon-output" class="rcon-output">{{ rcon_output }}</pre>
+</div>
+{% endif %}
+<p class="hint">RCON provides powerful server-console access. Only use trusted servers and protect the password.</p></div>
+<div class="panel"><div class="section-head inside"><div><h2>Recent events</h2><p class="muted">Latest 30 events for this server</p></div></div>{% if recent %}{% for e in recent %}<details class="event-detail"><summary><b>{{ e.payload.get('event',e.payload.get('event_name','MatchZy event')) if e.payload is mapping else 'MatchZy event' }}</b><time>{{ e.received_at[:19].replace('T',' ') }} UTC</time></summary><pre>{{ e.payload|tojson(indent=2) }}</pre></details>{% endfor %}{% else %}<p class="muted">No events received yet.</p>{% endif %}</div>
+{% endblock %}
+
+<style>
+.rcon-result { margin-top: 18px; }
+.rcon-output {
+    background: #10151d;
+    color: #d7e2ee;
+    border: 1px solid #303b49;
+    border-radius: 8px;
+    padding: 14px;
+    max-height: 550px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 13px/1.5 monospace;
+}
+.rcon-output.error { color: #ff9b9b; }
+</style>

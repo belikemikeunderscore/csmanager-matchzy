@@ -1,0 +1,28 @@
+[
+  {
+    "id": "486c1ae9f7e048bea397ee913f8a5449",
+    "name": "SERVER 1",
+    "host": "127.0.0.1",
+    "port": 27015,
+    "rcon_port": 27015,
+    "region": "",
+    "notes": "",
+    "rcon_password": "pl@ynestircon",
+    "event_header": "Authorization",
+    "event_token": "lGU8Ml1ArIvWAM6wqDuSQ2DrHkcwxwPnxlRE1d9hpDQ",
+    "created_at": "2026-12-10T01:04:59.180960+00:00"
+  },
+  {
+    "id": "354306e5c372409baf1665e7f895f420",
+    "name": "SERVER 2",
+    "host": "127.0.0.1",
+    "port": 27016,
+    "rcon_port": 27016,
+    "region": "",
+    "notes": "",
+    "rcon_password": "pl@ynestircon",
+    "event_header": "Authorization",
+    "event_token": "Iiqfn4GdZkJwIf6QhI2k2bJEXpzS1NQ6GWU1epb7s7M",
+    "created_at": "2026-12-10T12:29:19.386956+00:00"
+  }
+]
