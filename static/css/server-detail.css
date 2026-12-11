@@ -1,0 +1,57 @@
+/* Server page styles (moved from the inline <style> in server_detail.html, unchanged). */
+.live-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:18px 0; }
+.live-grid > div { background:var(--panel-bg,rgba(127,127,127,.08)); padding:14px; border-radius:9px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.live-grid strong { overflow-wrap:anywhere; }
+.control-grid { display:flex; flex-wrap:wrap; gap:9px; margin:16px 0; }
+.map-form { display:flex; gap:9px; max-width:500px; margin-top:18px; }
+.map-form input { flex:1; min-width:0; }
+.player-table { width:100%; border-collapse:collapse; }
+.player-table th,.player-table td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border,rgba(127,127,127,.2)); }
+.player-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.btn.small { padding:6px 9px; font-size:12px; }
+.table-wrap { overflow-x:auto; }
+.console-output { background:#10151d; color:#d7e2ee; border:1px solid #303b49; border-radius:8px; padding:14px; max-height:550px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 monospace; }
+.rcon-error { color:#e66; }
+.event-detail { border-bottom:1px solid var(--border,rgba(127,127,127,.2)); padding:10px 0; }
+.event-detail summary { cursor:pointer; display:flex; justify-content:space-between; gap:12px; }
+.event-detail pre { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:600px) { .map-form { flex-direction:column; } .event-detail summary { flex-direction:column; } }
+
+/* Map buttons */
+.map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+}
+.map-form { margin: 0; }
+.map-button {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border, #374151);
+    border-radius: 8px;
+    background: var(--surface, #1f2937);
+    color: var(--text, #f9fafb);
+    cursor: pointer;
+    font-weight: 600;
+    transition: background .15s, border-color .15s;
+}
+.map-button:hover {
+    background: var(--surface-hover, #374151);
+    border-color: #64748b;
+}
+
+
+
+.team-name-editor { padding:18px; border:1px solid var(--line); border-radius:10px; }
+.team-name-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.team-name-field { display:flex; flex-direction:column; gap:9px; color:var(--muted); font-size:11px; font-weight:700; }
+.team-name-field small { margin-left:6px; font-weight:400; }
+.team-name-field input { width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--line); border-radius:7px; background:#101923; color:var(--text, #fff); font:inherit; font-size:15px; }
+.team-name-field input:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+.team-name-hint { margin:13px 0; font-size:12px; color:var(--muted); }
+.team-name-actions { display:flex; flex-wrap:wrap; gap:9px; }
+@media(max-width:650px) { .team-name-grid { grid-template-columns:1fr; } }
+
+/* Live overview header and Discord announcement */
+.live-head-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; }
+.discord-message { margin:0; font-family:'DM Mono',monospace; }

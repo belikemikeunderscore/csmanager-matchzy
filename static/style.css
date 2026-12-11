@@ -23,3 +23,22 @@
 .team-name-actions { display:flex; flex-wrap:wrap; gap:9px; }
 @media(max-width:760px) { .veto-map-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { .team-name-grid,.prematch-options { grid-template-columns:1fr; } }
+
+/* Live status polling: indicator, card summary, offline pill, copy feedback */
+.live-indicator { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; white-space:nowrap; }
+.live-dot { width:7px; height:7px; border-radius:50%; background:var(--muted); }
+.live-indicator[data-state="ok"] .live-dot { background:var(--accent); box-shadow:0 0 0 3px rgba(112,224,161,.15); }
+.live-indicator[data-state="ok"] [data-live-label] { color:var(--accent); }
+.live-indicator[data-state="loading"] .live-dot { background:var(--accent); animation:live-pulse 1s ease-in-out infinite; }
+.live-indicator[data-state="error"] .live-dot { background:var(--red); }
+.live-indicator[data-state="error"] [data-live-label] { color:var(--red); }
+.live-updated { font-family:'DM Mono',monospace; font-size:10px; }
+@keyframes live-pulse { 50% { opacity:.3; } }
+@media (prefers-reduced-motion:reduce) { .live-indicator[data-state="loading"] .live-dot { animation:none; } }
+.server-card .server-live { margin:10px 0 0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.server-card .server-live[data-state="online"] { color:var(--text); }
+.server-card .server-live[data-state="offline"] { color:var(--red); }
+.server-card.is-stale .server-live { opacity:.6; }
+.pill.pill-offline { color:var(--red); border-color:#5a3038; }
+.copy.is-copied { color:#07130c; background:var(--accent); border-color:var(--accent); }
+.copy.is-copy-failed { color:var(--red); border-color:#5a3038; }

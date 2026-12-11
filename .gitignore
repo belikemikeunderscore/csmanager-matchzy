@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets and local settings (.env holds ADMIN_PASSWORD and FLASK_SECRET_KEY)
+.env
+.env.*
+!.env.example
+
+# Runtime data: RCON passwords, webhook tokens and admin password hashes
+data/
+*.tmp
+
+# Manual backup copies of source files
+*.backup
+*.backup-*
+*.before-*
+*.pre-*
+*.rounds-backup
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
