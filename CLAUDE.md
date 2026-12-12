@@ -44,7 +44,9 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   `series-tracker.js`, plus one entry script per page.
 - `templates/` — pages + `partials/`.
 - `plugins/RoundWin/` — CounterStrikeSharp plugin (C#) adding `css_roundwin ct|t` (server console/RCON
-  only) for the Controls tab's round buttons. Built by `.github/workflows/roundwin-plugin.yml`;
+  only) for the Controls tab's round buttons. It kills the losing side's living players so the game
+  scores the round itself: `TerminateRound` + editing team scores was tried and the game rebuilt
+  the score at the next round end. Don't go back to that. Built by `.github/workflows/roundwin-plugin.yml`;
   install steps in its README. The panel reports "unknown command" as a missing plugin.
 
 ## How it works today

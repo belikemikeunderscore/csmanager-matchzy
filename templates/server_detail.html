@@ -157,16 +157,16 @@
       <div class="control-group">
         <h3>Give the round</h3>
         <div class="control-row">
-          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="End this round as a CT win?">
+          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="Give this round to CT? Every living T is eliminated.">
             <input type="hidden" name="action" value="roundwin"><input type="hidden" name="side" value="ct">
             <button class="btn btn-ct">CT wins round</button>
           </form>
-          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="End this round as a T win?">
+          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="Give this round to T? Every living CT is eliminated.">
             <input type="hidden" name="action" value="roundwin"><input type="hidden" name="side" value="t">
             <button class="btn btn-t">T wins round</button>
           </form>
         </div>
-        <p class="hint">Ends the current round with that side as the winner. Needs the RoundWin plugin on the server.</p>
+        <p class="hint">Eliminates the other side’s living players, so the round counts normally. Not possible for CT with the bomb planted. Needs the RoundWin plugin on the server.</p>
       </div>
       <div class="control-group">
         <h3>Pause</h3>
