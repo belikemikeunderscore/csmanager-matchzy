@@ -12,7 +12,7 @@ repository's **Actions** tab, open the latest *Build RoundWin plugin* run and
 download the **RoundWin** artifact (a zip with `RoundWin.dll`). You can also start
 a build by hand there with **Run workflow**.
 
-**With the .NET 8 SDK** (Ubuntu: `sudo apt install dotnet-sdk-8.0`):
+**With the .NET 10 SDK** (CounterStrikeSharp.API targets .NET 10):
 
 ```bash
 cd plugins/RoundWin
@@ -21,6 +21,10 @@ dotnet publish -c Release -o out
 ```
 
 ## Install on the game server
+
+The dll is built against the newest CounterStrikeSharp (.NET 10). If the server runs an
+older CounterStrikeSharp that won't load it, update CounterStrikeSharp (the "with runtime"
+release) or pin the matching `CounterStrikeSharp.API` version in `RoundWin.csproj`.
 
 ```text
 game/csgo/addons/counterstrikesharp/plugins/RoundWin/RoundWin.dll
