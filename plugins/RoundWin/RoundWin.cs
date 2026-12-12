@@ -14,12 +14,15 @@ namespace RoundWin;
 public class RoundWinPlugin : BasePlugin
 {
     public override string ModuleName => "RoundWin";
-    public override string ModuleVersion => "1.1.0";
+    public override string ModuleVersion => "1.2.0";
     public override string ModuleAuthor => "matchzy-admin";
     public override string ModuleDescription => "css_roundwin ct|t ends the current round with that side as the winner.";
 
     // Seconds before the next round starts, like a normal round end.
     private const float NextRoundDelay = 5.0f;
+
+    // Valve's game phases (m_gamePhase): 1 standard, 2 first half, 3 second half.
+    private const int GamePhaseSecondHalf = 3;
 
     [ConsoleCommand("css_roundwin", "End the current round with a winner: css_roundwin ct|t")]
     [CommandHelper(minArgs: 1, usage: "ct|t", whoCanExecute: CommandUsage.SERVER_ONLY)]
@@ -62,7 +65,9 @@ public class RoundWinPlugin : BasePlugin
 
         // TerminateRound ends the round but does not add the point to the team, so
         // add it first: MatchZy reads the team scores on round_end, which
-        // TerminateRound fires.
+        // TerminateRound fires. The game rebuilds the total (m_iScore) from the
+        // per-half counters at the end of every normal round, so the point must
+        // also go into the counter of the half being played, or it is lost.
         var team = Utilities
             .FindAllEntitiesByDesignerName<CCSTeam>("cs_team_manager")
             .FirstOrDefault(t => t.TeamNum == teamNum);
@@ -70,6 +75,21 @@ public class RoundWinPlugin : BasePlugin
         {
             command.ReplyToCommand($"[RoundWin] Could not find the {label} team.");
             return;
+        }
+        if (rules.OvertimePlaying > 0)
+        {
+            team.ScoreOvertime += 1;
+            Utilities.SetStateChanged(team, "CCSTeam", "m_scoreOvertime");
+        }
+        else if (rules.GamePhase == GamePhaseSecondHalf)
+        {
+            team.ScoreSecondHalf += 1;
+            Utilities.SetStateChanged(team, "CCSTeam", "m_scoreSecondHalf");
+        }
+        else
+        {
+            team.ScoreFirstHalf += 1;
+            Utilities.SetStateChanged(team, "CCSTeam", "m_scoreFirstHalf");
         }
         team.Score += 1;
         Utilities.SetStateChanged(team, "CTeam", "m_iScore");
