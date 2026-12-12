@@ -87,7 +87,8 @@ status, action, log}`.
    60 s is sent again, at most 3 times. A dropped RCON connection during the map change is
    normal (keep waiting); an "Unknown command" reply stops the series with a log line.
 3. **MatchZy events** (`series.handle_event`, called from the webhook) only change state:
-   `going_live` → `live`; `round_end` → live score; `map_result` (or `series_end`, which is
+   `going_live` → `live` (without a loaded match MatchZy may skip it, so `round_start` /
+   `round_end` also make the map live); `round_end` → live score; `map_result` (or `series_end`, which is
    all MatchZy sends per map without a loaded match) → `completed`.
 4. On completion: winner from the event (mapped by team name, since MatchZy's team1/2
    can be swapped) or the score. If a team has `bo // 2 + 1` maps the series ends and the

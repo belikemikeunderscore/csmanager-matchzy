@@ -250,21 +250,23 @@ def handle_event(server_id, payload):
         number = series["current"] + 1
         changed = False
 
-        if kind == "going_live" and current["status"] in ("loading", "warmup"):
+        # Without a loaded match MatchZy may never send going_live: the first round
+        # that starts or ends also means the map is live.
+        if kind in ("going_live", "round_start", "round_end") and current["status"] in ("loading", "warmup"):
             current["status"] = "live"
             series["status"] = "live"
             series["action"] = None
             _note(series, f"Map {number} ({_map_label(current['name'])}) is live.")
             changed = True
 
-        elif kind == "round_end" and current["status"] == "live":
+        if kind == "round_end" and current["status"] == "live":
             scores, swapped = _our_scores(series, payload)
             if scores:
                 current["score_team1"], current["score_team2"] = scores
                 current["swapped"] = swapped
                 changed = True
 
-        elif kind == "map_result" and current["status"] in ("warmup", "live"):
+        elif kind == "map_result" and current["status"] in ("loading", "warmup", "live"):
             scores, swapped = _our_scores(series, payload)
             if scores:
                 current["score_team1"], current["score_team2"] = scores
