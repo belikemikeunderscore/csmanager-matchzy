@@ -68,5 +68,9 @@ TEAM2_NAME_COMMAND = 'css_team2 "{name}"'
 # The game's own map change. MatchZy's css_map is a chat command and is not
 # accepted over RCON on every build.
 MAP_COMMAND = "changelevel {map}"
+# Sent before every series map change, so MatchZy does not carry a match that
+# was still running (e.g. after an admin gave the map away) onto the next map,
+# where it would ignore .ready / Start match. Its output and errors are ignored.
+END_MATCH_COMMAND = "css_endmatch"
 # Needs the RoundWin plugin (plugins/RoundWin) on the game server.
 ROUND_WIN_COMMAND = "css_roundwin {side}"

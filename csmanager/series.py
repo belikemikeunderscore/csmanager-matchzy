@@ -251,8 +251,11 @@ def handle_event(server_id, payload):
         changed = False
 
         # Without a loaded match MatchZy may never send going_live: the first round
-        # that starts or ends also means the map is live.
-        if kind in ("going_live", "round_start", "round_end") and current["status"] in ("loading", "warmup"):
+        # that starts or ends also means the map is live. Only from warmup (names
+        # set on the new map): while it loads, events can still come from the
+        # css_endmatch sent before the map change.
+        if (kind == "going_live" and current["status"] in ("loading", "warmup")) or (
+                kind in ("round_start", "round_end") and current["status"] == "warmup"):
             current["status"] = "live"
             series["status"] = "live"
             series["action"] = None
@@ -266,7 +269,7 @@ def handle_event(server_id, payload):
                 current["swapped"] = swapped
                 changed = True
 
-        elif kind == "map_result" and current["status"] in ("loading", "warmup", "live"):
+        elif kind == "map_result" and current["status"] in ("warmup", "live"):
             scores, swapped = _our_scores(series, payload)
             if scores:
                 current["score_team1"], current["score_team2"] = scores
@@ -345,7 +348,7 @@ def _plan(server_id, live_status):
                 current["status"] = "loading"
                 current["load_attempts"] += 1
                 series["action"] = {"type": "await_map", "since": now}
-                commands = [config.MAP_COMMAND.format(map=current["name"])]
+                commands = [config.END_MATCH_COMMAND, config.MAP_COMMAND.format(map=current["name"])]
                 _note(series, f"Loading map {number} ({_map_label(current['name'])}).")
                 changed = True
         elif action.get("type") == "await_map":
@@ -389,23 +392,28 @@ def tick(server):
     commands = _plan(server["id"], status)
     if not commands:
         return
-    is_map_change = commands[0].startswith(config.MAP_COMMAND.split("{")[0])
+    map_prefix = config.MAP_COMMAND.split("{")[0]
     try:
         for command in commands:
-            output = rcon.run_rcon(server, command)
-            if "unknown command" in output.lower():
+            optional = command == config.END_MATCH_COMMAND
+            try:
+                output = rcon.run_rcon(server, command)
+            except rcon.RconError as exc:
+                if optional:
+                    continue
+                if command.startswith(map_prefix):
+                    # The server often drops the RCON connection while it changes
+                    # map: keep waiting; the load timeout retries if it never comes.
+                    log.info("RCON closed during map change on %s: %s", server["name"], exc)
+                    return
+                _report(server["id"], f"Could not send {command.split()[0]}: {exc}. Retrying in 10 s.",
+                        {"type": "load", "due": time.time() + 10, "force": False})
+                return
+            if not optional and "unknown command" in output.lower():
                 _report(server["id"],
                         f"The server doesn't know “{command.split()[0]}”. Fix the command in csmanager/config.py, "
                         "then use Reload map.", None)
                 return
-    except rcon.RconError as exc:
-        if is_map_change:
-            # The server often drops the RCON connection while it changes map:
-            # keep waiting for the map; the load timeout retries if it never comes.
-            log.info("RCON closed during map change on %s: %s", server["name"], exc)
-            return
-        _report(server["id"], f"Could not send {commands[0].split()[0]}: {exc}. Retrying in 10 s.",
-                {"type": "load", "due": time.time() + 10, "force": False})
     finally:
         status_service.forget(server["id"])
 
