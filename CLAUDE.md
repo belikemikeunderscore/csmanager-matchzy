@@ -90,7 +90,9 @@ status, action, log}`.
    that sends RCON for a series: `css_endmatch` then `changelevel <map>` (endmatch resets MatchZy,
    which otherwise keeps a match given away by an admin running and ignores Start match / .ready) (MatchZy's `css_map` is a chat command, not
    accepted over RCON everywhere); once `status` shows that map,
-   `css_team1 "<name>"` / `css_team2 "<name>"` → `warmup`. A map that does not load in
+   `css_team1 "<name>"` / `css_team2 "<name>"` → `warmup`. While a map is in `warmup` or `live`, the ticker checks
+   `mp_teamname_1` / `mp_teamname_2` every 10 s and sends the names again if MatchZy reset them
+   (it can, right after a map loads or after a restore). A map that does not load in
    60 s is sent again, at most 3 times. A dropped RCON connection during the map change is
    normal (keep waiting); an "Unknown command" reply stops the series with a log line.
 3. **MatchZy events** (`series.handle_event`, called from the webhook) only change state:

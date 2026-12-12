@@ -72,5 +72,10 @@ MAP_COMMAND = "changelevel {map}"
 # was still running (e.g. after an admin gave the map away) onto the next map,
 # where it would ignore .ready / Start match. Its output and errors are ignored.
 END_MATCH_COMMAND = "css_endmatch"
+# While a series map is in warmup or live, check the team names on the server
+# this often (seconds) and send them again if MatchZy reset them (it can, right
+# after a map loads or after a restore). The cvars MatchZy sets for the names:
+NAME_CHECK_SECONDS = 10
+TEAM_NAME_CVARS = ("mp_teamname_1", "mp_teamname_2")
 # Needs the RoundWin plugin (plugins/RoundWin) on the game server.
 ROUND_WIN_COMMAND = "css_roundwin {side}"

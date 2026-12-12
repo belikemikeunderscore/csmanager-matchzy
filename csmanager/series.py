@@ -21,6 +21,7 @@ server never blocks MatchZy's webhook calls. Only the background ticker sends
 commands; events and admin actions only change state.
 """
 import logging
+import re
 import threading
 import time
 import uuid
@@ -384,6 +385,52 @@ def _report(server_id, text, action):
             _save(data)
 
 
+_last_name_check = {}  # server_id -> time.monotonic() of the last check
+
+
+def _cvar_value(output, name):
+    """Value of `name` in the output of an RCON cvar query, e.g. 'mp_teamname_1 = maike'."""
+    match = re.search(rf'{re.escape(name)}"?\s*=\s*"?([^"\r\n]*)', output)
+    return match.group(1).strip() if match else None
+
+
+def _ensure_team_names(server):
+    """Send the team names again if the server lost them. Runs at most every NAME_CHECK_SECONDS."""
+    now = time.monotonic()
+    if now - _last_name_check.get(server["id"], 0) < config.NAME_CHECK_SECONDS:
+        return
+    _last_name_check[server["id"]] = now
+
+    with _lock:
+        series = _load().get(server["id"])
+        if not series or series["status"] not in ACTIVE:
+            return
+        current = _current(series)
+        if not current or current["status"] not in ("warmup", "live"):
+            return
+        wanted = {series["team1"], series["team2"]}
+        team1, team2, number = series["team1"], series["team2"], series["current"] + 1
+
+    try:
+        names = {_cvar_value(rcon.run_rcon(server, cvar), cvar) for cvar in config.TEAM_NAME_CVARS}
+    except rcon.RconError:
+        return  # try again at the next check
+    if None in names or names == wanted:
+        return  # names are right, or this server doesn't report the cvars
+
+    try:
+        rcon.run_rcon(server, config.TEAM1_NAME_COMMAND.format(name=team1))
+        rcon.run_rcon(server, config.TEAM2_NAME_COMMAND.format(name=team2))
+    except rcon.RconError:
+        return
+    with _lock:
+        data = _load()
+        series = data.get(server["id"])
+        if series and series["status"] in ACTIVE:
+            _note(series, f"Team names were reset on map {number} ({', '.join(sorted(n or '(empty)' for n in names))}). Set them again.")
+            _save(data)
+
+
 def tick(server):
     """Advance one server's series: called every few seconds by the ticker."""
     if not is_active(server["id"]):
@@ -391,6 +438,8 @@ def tick(server):
     status = status_service.get_statuses([server]).get(server["id"], {})
     commands = _plan(server["id"], status)
     if not commands:
+        if status.get("state") == "online":
+            _ensure_team_names(server)
         return
     map_prefix = config.MAP_COMMAND.split("{")[0]
     try:
