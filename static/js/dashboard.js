@@ -1,4 +1,5 @@
 // Dashboard: poll every server and update each card in place.
+import { createLiveActivity } from "./activity-live.js";
 import { fetchServerStatuses, redirectIfSignedOut } from "./api.js";
 import { createLiveIndicator } from "./live-indicator.js";
 import { localizeTimes } from "./local-time.js";
@@ -57,3 +58,11 @@ if (root) {
 
   if (cards.size) poller.start();
 }
+
+createLiveActivity(document.querySelector("[data-activity-list]"), {
+  onChange: ({ count, total }) => {
+    document.querySelector("[data-activity-none]").hidden = count > 0;
+    const counter = document.querySelector("[data-activity-total]");
+    if (counter && total != null) counter.textContent = total;
+  },
+});

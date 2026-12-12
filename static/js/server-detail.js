@@ -1,6 +1,7 @@
 // Server page: live scoreboard and players, tabs, async actions, console, activity.
 import { fetchServerStatuses, HttpError, redirectIfSignedOut } from "./api.js";
 import { bindForms } from "./actions.js";
+import { createLiveActivity } from "./activity-live.js";
 import { bindCopyButtons } from "./clipboard.js";
 import { initConsole } from "./console.js";
 import { createLiveIndicator } from "./live-indicator.js";
@@ -98,7 +99,8 @@ if (activityList) {
       item.hidden = !show;
       if (show) visible += 1;
     });
-    document.querySelector("[data-activity-empty]").hidden = visible > 0;
+    const total = activityList.children.length;
+    document.querySelector("[data-activity-empty]").hidden = visible > 0 || total === 0;
   }
 
   filters.forEach((button) => button.addEventListener("click", () => {
@@ -110,6 +112,18 @@ if (activityList) {
     applyFilters();
   }));
   search.addEventListener("input", applyFilters);
+
+  // New events arrive every few seconds without a reload.
+  createLiveActivity(activityList, {
+    onChange: ({ count }) => {
+      document.querySelector("[data-activity-tools]").hidden = count === 0;
+      document.querySelector("[data-activity-none]").hidden = count > 0;
+      const badge = document.querySelector("[data-activity-count]");
+      badge.hidden = count === 0;
+      badge.textContent = count;
+      applyFilters();
+    },
+  });
 }
 
 // ---------------------------------------------------------- Live status

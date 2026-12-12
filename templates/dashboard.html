@@ -47,15 +47,12 @@
   <section class="section">
     <div class="section-header">
       <h2>Recent activity</h2>
-      <p>{{ total_events }} MatchZy {{ 'event' if total_events == 1 else 'events' }} received in total.</p>
+      <p><span data-activity-total>{{ total_events }}</span> MatchZy events received in total.</p>
     </div>
-    {% if recent %}
-    <ol class="activity-list" role="list">
+    <ol class="activity-list" role="list" data-activity-list data-limit="15" data-show-server="1" data-latest-id="{{ recent[0].id if recent else '' }}" aria-live="polite">
       {% for e in recent %}{% with show_server = true, show_payload = false %}{% include "partials/_activity_item.html" %}{% endwith %}{% endfor %}
     </ol>
-    {% else %}
-    <p class="empty-inline">Nothing yet. Events appear here once a server sends them: copy its MatchZy settings from the server page.</p>
-    {% endif %}
+    <p class="empty-inline" data-activity-none {% if recent %}hidden{% endif %}>Nothing yet. Events appear here once a server sends them: copy its MatchZy settings from the server page.</p>
   </section>
 </div>
 {% endblock %}

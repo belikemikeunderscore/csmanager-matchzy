@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 
 from .. import matches, series, status_service, storage
 from ..auth import login_required
+from ..event_format import describe_event
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -34,6 +35,35 @@ def servers_status():
         })
 
     response = jsonify(servers=payload, generated_at=datetime.now(timezone.utc).isoformat())
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.get("/events")
+@login_required
+def events():
+    """MatchZy events newer than ?after=<event id>, optionally for ?server=<id>."""
+    server_id = request.args.get("server") or None
+    after = request.args.get("after") or None
+    try:
+        limit = max(1, min(int(request.args.get("limit", 50)), 100))
+    except ValueError:
+        limit = 50
+    newer, found = storage.events_after(after, server_id=server_id, limit=limit)
+    response = jsonify(
+        events=[
+            {
+                "id": e.get("id"),
+                "server_name": e.get("server_name"),
+                "received_at": e.get("received_at"),
+                "info": describe_event(e.get("payload")),
+                "payload": e.get("payload"),
+            }
+            for e in newer
+        ],
+        reset=not found,
+        total=len(storage.list_events()) if server_id is None else None,
+    )
     response.headers["Cache-Control"] = "no-store"
     return response
 

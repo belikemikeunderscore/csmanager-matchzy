@@ -68,6 +68,23 @@ def events_for_server(server_id, limit=30):
     return [e for e in list_events() if e.get("server_id") == server_id][:limit]
 
 
+def events_after(after_id, server_id=None, limit=50):
+    """Events newer than `after_id` (newest first), optionally for one server.
+
+    Returns (events, found): `found` is False when `after_id` is no longer in the
+    log (trimmed, or never seen); the caller then gets the newest `limit` events
+    and should replace what it shows instead of adding to it.
+    """
+    newer, found = [], False
+    for event in list_events():
+        if after_id and event.get("id") == after_id:
+            found = True
+            break
+        if server_id is None or event.get("server_id") == server_id:
+            newer.append(event)
+    return newer[:limit], found or not after_id
+
+
 def add_event(server, payload):
     entry = {
         "id": uuid.uuid4().hex,

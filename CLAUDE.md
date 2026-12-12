@@ -41,7 +41,7 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
 - `csmanager/routes/` — blueprints `main`, `servers`, `matchzy`, `api`; `auth` lives in `auth.py`.
 - `static/js/` — `api.js`, `poller.js`, `clipboard.js`, `live-indicator.js`, `server-status.js`,
   `tabs.js`, `actions.js`, `console.js`, `local-time.js`, `series-format.js`,
-  `series-tracker.js`, plus one entry script per page.
+  `series-tracker.js`, `activity-live.js`, plus one entry script per page.
 - `templates/` — pages + `partials/`.
 - `plugins/RoundWin/` — CounterStrikeSharp plugin (C#) adding `css_roundwin ct|t` (server console/RCON
   only) for the "Win round" buttons on the server page scoreboard. It kills the losing side's living players so the game
@@ -54,6 +54,9 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   every 2 s via `createPoller`: the next request starts only after the previous one
   ends, stale answers are dropped, polling pauses while the tab is hidden and stops
   on `pagehide`. Server side, `status_service` throttles RCON so tabs don't multiply load.
+- **Activity feeds** (dashboard and server page) poll `GET /api/events?after=<newest id>[&server=<id>]`
+  every 2 s and prepend new items (same markup as `partials/_activity_item.html`); `reset: true`
+  means the newest shown id was trimmed from the log, so the list is replaced.
 - **Match running / team names:** from the running series when there is one,
   otherwise from MatchZy events in `data/events.json` (newest first, max 1000).
 - **Setup (Match tab):** team names, BO and exactly BO maps (unique, from `MAP_POOL`),

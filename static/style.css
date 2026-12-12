@@ -263,6 +263,8 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .activity-server { color: var(--muted); font-weight: 600; margin-right: 8px; }
 .activity-detail { margin-top: 2px; padding-left: 17px; color: var(--muted); font-size: 14px; }
 .activity-raw summary { color: var(--faint); font-size: 12px; cursor: pointer; }
+.activity-item.is-new { animation: activity-new 2.5s ease-out; }
+@keyframes activity-new { from { background: var(--surface-2); } }
 .activity-raw[open] { grid-column: 1 / -1; }
 .activity-raw pre {
   margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto;
@@ -304,4 +306,5 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 
 @media (prefers-reduced-motion: reduce) {
   .live-indicator[data-state="loading"] .live-dot { animation: none; }
+  .activity-item.is-new { animation: none; }
 }

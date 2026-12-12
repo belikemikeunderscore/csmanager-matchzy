@@ -72,7 +72,7 @@
 <div class="tabs" data-tabs data-initial-tab="{{ active_tab }}" data-server-chose="{{ '1' if notice else '0' }}">
   <div class="tab-list" role="tablist" aria-label="Server sections">
     {% for id, label in [('match', 'Match'), ('controls', 'Controls'), ('console', 'Console'), ('matchzy', 'MatchZy setup'), ('activity', 'Activity')] %}
-    <a class="tab{% if active_tab == id %} is-active{% endif %}" href="?tab={{ id }}" role="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" aria-selected="{{ 'true' if active_tab == id else 'false' }}" data-tab="{{ id }}">{{ label }}{% if id == 'activity' and recent %}<span class="tab-count">{{ recent|length }}</span>{% endif %}</a>
+    <a class="tab{% if active_tab == id %} is-active{% endif %}" href="?tab={{ id }}" role="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" aria-selected="{{ 'true' if active_tab == id else 'false' }}" data-tab="{{ id }}">{{ label }}{% if id == 'activity' %}<span class="tab-count" data-activity-count {% if not recent %}hidden{% endif %}>{{ recent|length }}</span>{% endif %}</a>
     {% endfor %}
   </div>
 
@@ -226,8 +226,7 @@
 
   {# ------------------------------------------------------------- Activity #}
   <section class="tab-panel{% if active_tab == 'activity' %} is-active{% endif %}" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" data-panel="activity">
-    {% if recent %}
-    <div class="activity-tools">
+    <div class="activity-tools" data-activity-tools {% if not recent %}hidden{% endif %}>
       <div class="filter-group" role="group" aria-label="Show">
         {% for value, label in [('all', 'All'), ('match', 'Match'), ('round', 'Rounds'), ('player', 'Players')] %}
         <button type="button" class="filter{% if value == 'all' %} is-active{% endif %}" data-filter="{{ value }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}">{{ label }}</button>
@@ -236,13 +235,11 @@
       <label for="event-search" class="visually-hidden">Search activity</label>
       <input id="event-search" type="search" placeholder="Search activity">
     </div>
-    <ol class="activity-list" role="list" data-activity-list>
+    <ol class="activity-list" role="list" data-activity-list data-server-id="{{ server.id }}" data-limit="100" data-show-payload="1" data-latest-id="{{ recent[0].id if recent else '' }}" aria-live="polite">
       {% for e in recent %}{% with show_server = false, show_payload = true %}{% include "partials/_activity_item.html" %}{% endwith %}{% endfor %}
     </ol>
     <p class="empty-inline" data-activity-empty hidden>No activity matches.</p>
-    {% else %}
-    <p class="empty-inline">No events from this server yet. Add the lines from the MatchZy setup tab to its config to start receiving them.</p>
-    {% endif %}
+    <p class="empty-inline" data-activity-none {% if recent %}hidden{% endif %}>No events from this server yet. Add the lines from the MatchZy setup tab to its config to start receiving them.</p>
   </section>
 </div>
 {% endblock %}
