@@ -82,4 +82,4 @@ END_MATCH_COMMAND = "css_endmatch"
 NAME_CHECK_SECONDS = 10
 TEAM_NAME_CVARS = ("mp_teamname_1", "mp_teamname_2")
 # Needs the RoundWin plugin (plugins/RoundWin) on the game server.
-ROUND_WIN_COMMAND = "css_roundwin {side}"
+ROUND_WIN_COMMAND = "css_roundwin {side}"  # {side}: ct, t or a quoted team name (plugin 2.1+)

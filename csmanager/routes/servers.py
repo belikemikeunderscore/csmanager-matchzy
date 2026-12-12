@@ -245,20 +245,34 @@ def matchzy_action(server_id):
             return respond(server, tab="controls", error="Enter a round number from 0 to 999.")
         command = f"css_restore {int(round_value)}"
     elif action == "roundwin":
+        # By team (team1/team2): the plugin finds the side that team is on now,
+        # so the button keeps working after the halftime side swap.
+        team = request.form.get("team")
         side = request.form.get("side", "")
-        if side not in ("ct", "t"):
-            return respond(server, tab="controls", error="Choose CT or T.")
-        command = config.ROUND_WIN_COMMAND.format(side=side)
+        if team in ("team1", "team2"):
+            state = matches.match_states().get(server_id) or {}
+            name = "".join(ch for ch in str(state.get(team) or "") if ch not in '";\r\n').strip()
+            if not name:
+                return respond(server, tab="live", error="This team has no name on the server yet. Set the team names first.")
+            target = f'"{name}"'
+        elif side in ("ct", "t"):
+            target = side
+        else:
+            return respond(server, tab="live", error="Choose a team.")
+        command = config.ROUND_WIN_COMMAND.format(side=target)
         try:
             output = rcon.run_rcon(server, command)
         except rcon.RconError as exc:
             return respond(server, tab="controls", command=command, error=str(exc))
         if "unknown command" in output.lower():
-            return respond(server, tab="controls", command=command,
+            return respond(server, tab="live", command=command,
                            error="The server doesn't know css_roundwin: install the RoundWin plugin (see plugins/RoundWin/README.md).")
+        if "Usage: css_roundwin ct|t" in output and '"' in target:
+            return respond(server, tab="live", command=command,
+                           error="The RoundWin plugin on the server is too old to pick a team by name: install version 2.1 or newer.")
         if "[RoundWin]" in output and "Round ended" not in output:
-            return respond(server, tab="controls", command=command, error=output.strip())
-        return respond(server, tab="controls", command=command, output=output)
+            return respond(server, tab="live", command=command, error=output.strip())
+        return respond(server, tab="live", command=command, output=output)
     elif action == "map":
         map_name = request.form.get("map", "").strip()
         if not MAP_NAME.fullmatch(map_name) or ".." in map_name:

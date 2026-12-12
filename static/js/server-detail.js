@@ -186,6 +186,26 @@ function renderPlayers(tbody, players, urlTemplate) {
   tbody.replaceChildren(...rows);
 }
 
+// Show each team on the side it is on now (the teams swap sides at halftime).
+function renderSides(match, sides) {
+  if (!match) return;
+  const norm = (value) => String(value || "").trim().toLowerCase();
+  ["team1", "team2"].forEach((team, index) => {
+    const block = document.querySelector(`[data-team-block="${team}"]`);
+    if (!block) return;
+    const name = match[team];
+    let side = null;
+    if (sides && norm(sides.ct) === norm(name)) side = "ct";
+    else if (sides && norm(sides.t) === norm(name)) side = "t";
+    if (!side) side = index === 0 ? "ct" : "t"; // unknown: team 1 starts CT
+    block.classList.toggle("is-ct", side === "ct");
+    block.classList.toggle("is-t", side === "t");
+    block.querySelector(".scoreboard-side").textContent = side.toUpperCase();
+    const form = block.querySelector("[data-round-win]");
+    if (form) form.dataset.confirm = `Give this round to ${name} (${side.toUpperCase()})? Every living player on the other side is eliminated.`;
+  });
+}
+
 if (root) {
   const field = (name) => root.querySelector(`[data-field="${name}"]`);
   const indicator = createLiveIndicator(root.querySelector("[data-live-indicator]"));
@@ -193,7 +213,7 @@ if (root) {
   let playersSignature = null;
 
   function render(server) {
-    const { status, match, series } = server;
+    const { status, match, series, sides } = server;
     const online = status.state === "online";
     const running = isActive(series);
 
@@ -204,6 +224,7 @@ if (root) {
       field("team2").textContent = match.team2;
     }
     tracker.update(series);
+    renderSides(match, sides);
 
     // During a series the centre shows which map of the series is on and its score.
     const map = running ? currentMap(series) : null;

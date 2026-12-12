@@ -7,45 +7,73 @@ using CounterStrikeSharp.API.Modules.Utils;
 namespace RoundWin;
 
 /// <summary>
-/// Adds the server command <c>css_roundwin ct|t</c>: the chosen side wins the
-/// current round. The MatchZy panel sends it over RCON from the Controls tab.
-/// Server console / RCON only: players cannot run it.
+/// Server commands for the MatchZy panel (console / RCON only, never player chat):
 ///
-/// How: every living player of the losing side is killed, so the game ends the
-/// round by elimination with its own logic. Forcing the result with
-/// TerminateRound and editing the team scores does not work in CS2: the game
-/// rebuilds the score at the next round end and the forced point is lost.
+///   css_roundwin ct|t|"team name"  the chosen side, or the side the named team is on
+///                                  right now, wins the current round.
+///   css_teamsides                  prints which team is on which side:
+///                                  "[RoundWin] CT=<name> | T=<name>".
+///
+/// Team names are matched against each side's clan name (set by MatchZy's
+/// .team1/.team2 through mp_teamname_1/2), which follows the teams when they
+/// swap sides at halftime.
+///
+/// How a round is won: every living player of the losing side is killed, so the
+/// game ends the round by elimination with its own logic. Forcing the result
+/// with TerminateRound and editing the team scores does not work in CS2: the
+/// game rebuilds the score at the next round end and the forced point is lost.
 /// </summary>
 public class RoundWinPlugin : BasePlugin
 {
     public override string ModuleName => "RoundWin";
-    public override string ModuleVersion => "2.0.0";
+    public override string ModuleVersion => "2.1.0";
     public override string ModuleAuthor => "matchzy-admin";
-    public override string ModuleDescription => "css_roundwin ct|t makes that side win the current round.";
+    public override string ModuleDescription => "css_roundwin ct|t|<team> makes that side or team win the current round.";
 
-    [ConsoleCommand("css_roundwin", "Make a side win the current round: css_roundwin ct|t")]
-    [CommandHelper(minArgs: 1, usage: "ct|t", whoCanExecute: CommandUsage.SERVER_ONLY)]
+    private static CCSTeam? SideTeam(CsTeam side) => Utilities
+        .FindAllEntitiesByDesignerName<CCSTeam>("cs_team_manager")
+        .FirstOrDefault(t => t.TeamNum == (int)side);
+
+    private static string ClanName(CsTeam side) => SideTeam(side)?.ClanTeamname?.Trim() ?? "";
+
+    [ConsoleCommand("css_teamsides", "Print which team is on which side")]
+    [CommandHelper(whoCanExecute: CommandUsage.SERVER_ONLY)]
+    public void OnTeamSides(CCSPlayerController? caller, CommandInfo command)
+    {
+        command.ReplyToCommand($"[RoundWin] CT={ClanName(CsTeam.CounterTerrorist)} | T={ClanName(CsTeam.Terrorist)}");
+    }
+
+    [ConsoleCommand("css_roundwin", "Make a side or team win the current round: css_roundwin ct|t|\"team name\"")]
+    [CommandHelper(minArgs: 1, usage: "ct|t|\"team name\"", whoCanExecute: CommandUsage.SERVER_ONLY)]
     public void OnRoundWin(CCSPlayerController? caller, CommandInfo command)
     {
-        var side = command.GetArg(1).Trim().ToLowerInvariant();
-        CsTeam winner, loser;
-        string label;
-        switch (side)
+        var arg = command.ArgString.Trim().Trim('"').Trim();
+        CsTeam winner;
+        switch (arg.ToLowerInvariant())
         {
             case "ct":
                 winner = CsTeam.CounterTerrorist;
-                loser = CsTeam.Terrorist;
-                label = "CT";
                 break;
             case "t":
                 winner = CsTeam.Terrorist;
-                loser = CsTeam.CounterTerrorist;
-                label = "T";
                 break;
             default:
-                command.ReplyToCommand("[RoundWin] Usage: css_roundwin ct|t");
-                return;
+                // A team name: find the side that team is on now.
+                var ct = ClanName(CsTeam.CounterTerrorist);
+                var t = ClanName(CsTeam.Terrorist);
+                if (string.Equals(arg, ct, StringComparison.OrdinalIgnoreCase))
+                    winner = CsTeam.CounterTerrorist;
+                else if (string.Equals(arg, t, StringComparison.OrdinalIgnoreCase))
+                    winner = CsTeam.Terrorist;
+                else
+                {
+                    command.ReplyToCommand($"[RoundWin] No side has the team name \"{arg}\" (CT={ct} | T={t}). Set the team names first.");
+                    return;
+                }
+                break;
         }
+        var loser = winner == CsTeam.CounterTerrorist ? CsTeam.Terrorist : CsTeam.CounterTerrorist;
+        var label = winner == CsTeam.CounterTerrorist ? "CT" : "T";
 
         var rules = Utilities
             .FindAllEntitiesByDesignerName<CCSGameRulesProxy>("cs_gamerules")
@@ -75,7 +103,7 @@ public class RoundWinPlugin : BasePlugin
             .ToList();
         if (losers.Count == 0)
         {
-            command.ReplyToCommand($"[RoundWin] No living players on the losing side: the round is already decided.");
+            command.ReplyToCommand("[RoundWin] No living players on the losing side: the round is already decided.");
             return;
         }
 
@@ -88,6 +116,8 @@ public class RoundWinPlugin : BasePlugin
             }
         }
 
-        command.ReplyToCommand($"[RoundWin] Round ended: {label} win ({losers.Count} {(losers.Count == 1 ? "player" : "players")} on the other side eliminated).");
+        var team = ClanName(winner);
+        var who = string.IsNullOrEmpty(team) ? label : $"{team} ({label})";
+        command.ReplyToCommand($"[RoundWin] Round ended: {who} win ({losers.Count} {(losers.Count == 1 ? "player" : "players")} on the other side eliminated).");
     }
 }

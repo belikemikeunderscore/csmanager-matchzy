@@ -1,6 +1,13 @@
 # RoundWin plugin
 
-Adds `css_roundwin ct|t` to the CS2 server: that side wins the current round.
+Adds two server commands (console / RCON only):
+
+- `css_roundwin ct|t|"team name"`: that side, or the side the named team is on right now, wins
+  the current round. With a team name it follows the teams when they swap sides at halftime.
+- `css_teamsides`: prints `[RoundWin] CT=<name> | T=<name>`, used by the panel to show each team on
+  its current side.
+
+For `css_roundwin`:
 It eliminates the living players of the other side, so the game counts the round
 with its own rules (score, money, round history). Each of those players gets a
 suicide in the stats. With the bomb planted, CT can't be given the round. The "Win round" buttons next to the team names on the server page send it over RCON.
