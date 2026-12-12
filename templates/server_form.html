@@ -64,6 +64,17 @@
 
   <section class="form-section">
     <div class="form-section-intro">
+      <h2>Round backups</h2>
+      <p>The folder where MatchZy saves round backups, as seen from the machine the panel runs on. Needed to restore rounds from the Controls tab.</p>
+    </div>
+    <div class="field">
+      <label for="backup_dir">Backup folder <span class="optional">optional</span></label>
+      <input id="backup_dir" name="backup_dir" value="{{ source.get('backup_dir', '') }}" class="mono" placeholder="/srv/gameap/server1/game/csgo/MatchZyDataBackup">
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-intro">
       <h2>Notes</h2>
       <p>Anything other admins should know about this server.</p>
     </div>

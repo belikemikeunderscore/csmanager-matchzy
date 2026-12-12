@@ -9,7 +9,7 @@ import uuid
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 
-from .. import config, matches, rcon, series, status_service, storage
+from .. import backups, config, matches, rcon, series, status_service, storage
 from ..auth import login_required
 from ..discord import build_discord_message
 from ..event_format import describe_event
@@ -49,6 +49,7 @@ def render_server_page(server, notice=None, tab="match"):
         manual_maps=config.MANUAL_MAPS,
         discord_message=build_discord_message(server, setup["names"]),
         series=series.get(server["id"]),
+        backups=backups.list_backups(server),
         match=matches.match_states().get(server["id"]) or {"match_running": False, **setup["names"]},
         notice=notice,
         active_tab=tab if tab in TABS or tab == "live" else "match",
@@ -112,6 +113,7 @@ def form(server_id=None):
         "id": previous.get("id") or uuid.uuid4().hex,
         "name": name, "host": host, "port": port, "rcon_port": rcon_port,
         "region": f.get("region", "").strip(),
+        "backup_dir": f.get("backup_dir", "").strip(),
         "notes": f.get("notes", "").strip(),
         "rcon_password": f.get("rcon_password", "") or previous.get("rcon_password", ""),
         "event_header": f.get("event_header", "Authorization").strip() or "Authorization",

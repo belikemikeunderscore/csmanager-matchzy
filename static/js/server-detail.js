@@ -2,6 +2,7 @@
 import { fetchServerStatuses, HttpError, redirectIfSignedOut } from "./api.js";
 import { bindForms } from "./actions.js";
 import { createLiveActivity } from "./activity-live.js";
+import { initBackups } from "./backups.js";
 import { bindCopyButtons } from "./clipboard.js";
 import { initConsole } from "./console.js";
 import { createLiveIndicator } from "./live-indicator.js";
@@ -129,6 +130,10 @@ if (activityList) {
 // ---------------------------------------------------------- Live status
 const root = document.querySelector("[data-live-status]");
 let poller = null;
+
+const backupsControl = initBackups(document.querySelector("[data-backups]"));
+// Opening the Controls tab shows the newest backups.
+document.querySelector("[data-tab=controls]")?.addEventListener("click", () => backupsControl.refresh());
 
 bindForms(document, (form, result) => {
   // Controls also land in the console log, so the console holds the full history.

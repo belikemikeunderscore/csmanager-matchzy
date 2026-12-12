@@ -38,6 +38,9 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
 - `csmanager/matches.py` — setup (teams, BO, maps) validation, match state for the UI.
 - `csmanager/event_format.py` — turns MatchZy event payloads into readable activity lines.
 - `csmanager/discord.py` — the Discord announcement (single source of its text).
+- `csmanager/backups.py` — lists MatchZy round backups (`matchzy_<match>_<map>_round<NN>.json`) from the
+  server's `backup_dir` (Edit server; the panel must run on the game server's machine). Only the
+  newest match's rounds are offered, because `css_restore <round>` restores the running match.
 - `csmanager/routes/` — blueprints `main`, `servers`, `matchzy`, `api`; `auth` lives in `auth.py`.
 - `static/js/` — `api.js`, `poller.js`, `clipboard.js`, `live-indicator.js`, `server-status.js`,
   `tabs.js`, `actions.js`, `console.js`, `local-time.js`, `series-format.js`,

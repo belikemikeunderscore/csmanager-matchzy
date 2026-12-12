@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
-from .. import matches, series, status_service, storage
+from .. import backups, matches, series, status_service, storage
 from ..auth import login_required
 from ..event_format import describe_event
 
@@ -35,6 +35,18 @@ def servers_status():
         })
 
     response = jsonify(servers=payload, generated_at=datetime.now(timezone.utc).isoformat())
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.get("/servers/<server_id>/backups")
+@login_required
+def server_backups(server_id):
+    """Round backups of the server's current MatchZy match (newest first)."""
+    server = storage.get_server(server_id)
+    if not server:
+        return jsonify(error="Server not found."), 404
+    response = jsonify(backups.list_backups(server))
     response.headers["Cache-Control"] = "no-store"
     return response
 

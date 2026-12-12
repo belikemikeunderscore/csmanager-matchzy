@@ -52,6 +52,10 @@ export async function postAction(url, body) {
 
 function confirmMessage(form) {
   if (form.dataset.confirm) return form.dataset.confirm;
+  if (form.hasAttribute("data-confirm-restore")) {
+    const select = form.querySelector("select");
+    return `Restore ${select.options[select.selectedIndex].text.toLowerCase()}? The game goes back to the start of that round and everything after it is lost.`;
+  }
   if (form.hasAttribute("data-confirm-map")) {
     const select = form.querySelector("select");
     return `Change the map to ${select.options[select.selectedIndex].text}? The current game ends.`;
