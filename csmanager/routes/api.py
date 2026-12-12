@@ -62,13 +62,14 @@ def events():
     except ValueError:
         limit = 50
     newer, found = storage.events_after(after, server_id=server_id, limit=limit)
+    states = matches.match_states() if newer else {}
     response = jsonify(
         events=[
             {
                 "id": e.get("id"),
                 "server_name": e.get("server_name"),
                 "received_at": e.get("received_at"),
-                "info": describe_event(e.get("payload")),
+                "info": describe_event(e.get("payload"), states.get(e.get("server_id"))),
                 "payload": e.get("payload"),
             }
             for e in newer

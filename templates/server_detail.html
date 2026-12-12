@@ -240,7 +240,7 @@
   <section class="tab-panel{% if active_tab == 'activity' %} is-active{% endif %}" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" data-panel="activity">
     <div class="activity-tools" data-activity-tools {% if not recent %}hidden{% endif %}>
       <div class="filter-group" role="group" aria-label="Show">
-        {% for value, label in [('all', 'All'), ('match', 'Match'), ('round', 'Rounds'), ('player', 'Players')] %}
+        {% for value, label in [('all', 'All'), ('match', 'Match'), ('round', 'Rounds'), ('kill', 'Kills'), ('player', 'Players')] %}
         <button type="button" class="filter{% if value == 'all' %} is-active{% endif %}" data-filter="{{ value }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}">{{ label }}</button>
         {% endfor %}
       </div>

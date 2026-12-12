@@ -35,8 +35,9 @@ MAP_NAME = re.compile(r"[A-Za-z0-9_/-]{1,64}")
 def render_server_page(server, notice=None, tab="match"):
     """Render the server page. `notice` is the result of the last action, shown in `tab`."""
     setup = matches.get_setup(server["id"])
+    match = matches.match_states().get(server["id"]) or {"match_running": False, **setup["names"]}
     recent = [
-        {**event, "info": describe_event(event.get("payload"))}
+        {**event, "info": describe_event(event.get("payload"), match)}
         for event in storage.events_for_server(server["id"], limit=100)
     ]
     return render_template(
@@ -50,7 +51,7 @@ def render_server_page(server, notice=None, tab="match"):
         discord_message=build_discord_message(server, setup["names"]),
         series=series.get(server["id"]),
         backups=backups.list_backups(server),
-        match=matches.match_states().get(server["id"]) or {"match_running": False, **setup["names"]},
+        match=match,
         notice=notice,
         active_tab=tab if tab in TABS or tab == "live" else "match",
     )

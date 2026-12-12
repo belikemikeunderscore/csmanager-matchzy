@@ -21,7 +21,10 @@ def dashboard():
             "match_team1": state.get("team1"),
             "match_team2": state.get("team2"),
         })
-    recent = [{**event, "info": describe_event(event.get("payload"))} for event in all_events[:15]]
+    recent = [
+        {**event, "info": describe_event(event.get("payload"), states.get(event.get("server_id")))}
+        for event in all_events[:15]
+    ]
     return render_template(
         "dashboard.html",
         servers=dashboard_servers,

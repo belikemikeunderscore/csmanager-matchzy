@@ -36,7 +36,9 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
 - `csmanager/status_service.py` — live status: 1.5 s cache, one RCON query in flight per server, thread pool.
 - `csmanager/series.py` — the IRL-veto series state machine and its background ticker.
 - `csmanager/matches.py` — setup (teams, BO, maps) validation, match state for the UI.
-- `csmanager/event_format.py` — turns MatchZy event payloads into readable activity lines.
+- `csmanager/event_format.py` — turns MatchZy event payloads into readable activity lines. Pass the
+  server's team names (`matches.match_states()[server_id]`): `series_end`, pauses and picks only say
+  "team1"/"team2". Kills (`player_death`) have their own category and filter.
 - `csmanager/discord.py` — the Discord announcement (single source of its text).
 - `csmanager/backups.py` — lists MatchZy round backups (`matchzy_<match>_<map>_round<NN>.json`) from the
   server's `backup_dir` (Edit server; the panel must run on the game server's machine). Only the
