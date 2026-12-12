@@ -178,11 +178,11 @@
           <input type="hidden" name="action" value="restore">
           <label for="restore-round" class="visually-hidden">Round</label>
           <select id="restore-round" name="round" class="map-select restore-select">
-            {% for b in backups.rounds %}<option value="{{ b.round }}" data-saved-at="{{ b.saved_at }}">Round {{ b.round }}</option>{% endfor %}
+            {% for b in backups.rounds %}<option value="{{ b.round }}" data-saved-at="{{ b.saved_at }}" data-team1="{{ b.team1 }}" data-team2="{{ b.team2 }}" data-score1="{{ b.score1 }}" data-score2="{{ b.score2 }}">Round {{ b.round }}{% if b.team1 %}: {{ b.team1 }} {{ b.score1 }}–{{ b.score2 }} {{ b.team2 }}{% endif %}</option>{% endfor %}
           </select>
           <button class="btn">Restore round</button>
         </form>
-        <p class="hint" data-backups-info>{% if backups.error %}{{ backups.error }}{% else %}Match {{ backups.match_id }}, map {{ backups.map_number + 1 }}: the game goes back to the start of the chosen round.{% endif %}</p>
+        <p class="hint" data-backups-info>{% if backups.error %}{{ backups.error }}{% else %}Match {{ backups.match_id }}{% if backups.map %}, {{ backups.map }}{% endif %}. Each line shows the score the game goes back to.{% endif %}</p>
       </div>
       <div class="control-group">
         <h3>Warmup and practice</h3>

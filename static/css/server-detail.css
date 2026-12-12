@@ -107,7 +107,7 @@
 .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .control-row form { margin: 0; }
 .map-select { width: 220px; }
-.restore-select { width: 270px; }
+.restore-select { width: 380px; max-width: 100%; }
 .btn-ct { color: var(--ct); border-color: rgba(110, 162, 238, 0.45); background: var(--ct-soft); }
 .btn-ct:hover { border-color: var(--ct); background: rgba(110, 162, 238, 0.24); }
 .btn-t { color: var(--t); border-color: rgba(232, 170, 66, 0.45); background: var(--t-soft); }

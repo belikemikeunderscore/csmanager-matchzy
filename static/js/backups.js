@@ -5,9 +5,13 @@ import { fetchJSON } from "./api.js";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
+/** "Round 12: maike 6–6 sherposo e nani (00:36)": the score the game goes back to. */
 function label(entry) {
+  let text = `Round ${entry.round}`;
+  if (entry.team1) text += `: ${entry.team1} ${entry.score1}–${entry.score2} ${entry.team2}`;
   const saved = new Date(entry.saved_at);
-  return Number.isNaN(saved.getTime()) ? `Round ${entry.round}` : `Round ${entry.round}, saved ${timeFormat.format(saved)}`;
+  if (!Number.isNaN(saved.getTime())) text += ` (${timeFormat.format(saved)})`;
+  return text;
 }
 
 export function initBackups(root) {
@@ -27,7 +31,7 @@ export function initBackups(root) {
     if ([...select.options].some((option) => option.value === chosen)) select.value = chosen;
     form.hidden = data.rounds.length === 0;
     info.textContent = data.error
-      || `Match ${data.match_id}, map ${data.map_number + 1}: the game goes back to the start of the chosen round.`;
+      || `Match ${data.match_id}${data.map ? `, ${data.map}` : ""}. Each line shows the score the game goes back to.`;
   }
 
   async function refresh() {
@@ -44,7 +48,8 @@ export function initBackups(root) {
 
   // Server-rendered labels have no time yet: add it in the viewer's time zone.
   [...select.options].forEach((option) => {
-    option.textContent = label({ round: option.value, saved_at: option.dataset.savedAt });
+    const { savedAt, team1, team2, score1, score2 } = option.dataset;
+    option.textContent = label({ round: option.value, saved_at: savedAt, team1, team2, score1, score2 });
   });
   select.addEventListener("pointerdown", refresh);
   select.addEventListener("focus", refresh);

@@ -54,7 +54,7 @@ function confirmMessage(form) {
   if (form.dataset.confirm) return form.dataset.confirm;
   if (form.hasAttribute("data-confirm-restore")) {
     const select = form.querySelector("select");
-    return `Restore ${select.options[select.selectedIndex].text.toLowerCase()}? The game goes back to the start of that round and everything after it is lost.`;
+    return `Restore ${select.options[select.selectedIndex].text}?\n\nThe game goes back to the start of that round and everything after it is lost.`;
   }
   if (form.hasAttribute("data-confirm-map")) {
     const select = form.querySelector("select");
