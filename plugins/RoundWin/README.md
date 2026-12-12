@@ -3,7 +3,7 @@
 Adds `css_roundwin ct|t` to the CS2 server: that side wins the current round.
 It eliminates the living players of the other side, so the game counts the round
 with its own rules (score, money, round history). Each of those players gets a
-suicide in the stats. With the bomb planted, CT can't be given the round. The panel's **Controls → Round** buttons send it over RCON.
+suicide in the stats. With the bomb planted, CT can't be given the round. The "Win round" buttons next to the team names on the server page send it over RCON.
 It needs CounterStrikeSharp, which is already installed for MatchZy. It only runs
 from the server console / RCON, never from player chat, and does nothing in warmup.
 

@@ -111,6 +111,7 @@
 .btn-ct:hover { border-color: var(--ct); background: rgba(110, 162, 238, 0.24); }
 .btn-t { color: var(--t); border-color: rgba(232, 170, 66, 0.45); background: var(--t-soft); }
 .btn-t:hover { border-color: var(--t); background: rgba(232, 170, 66, 0.24); }
+.round-win { flex: none; margin: 0; }
 
 /* ----------------------------------------------------------- Console tab */
 
@@ -206,7 +207,7 @@
   .server-header { flex-direction: column; align-items: stretch; }
   .server-header h1 { font-size: 36px; }
   .scoreboard { grid-template-columns: 1fr; gap: 12px; padding: 20px; }
-  .scoreboard-team.is-t { justify-content: flex-start; flex-direction: row-reverse; }
+  .scoreboard-team.is-t { justify-content: flex-end; flex-direction: row-reverse; }
   .scoreboard-center { justify-items: start; text-align: left; order: -1; }
   .scoreboard-name { font-size: 30px; }
   .players { padding: 16px 20px 20px; }
