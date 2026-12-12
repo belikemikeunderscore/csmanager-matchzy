@@ -14,7 +14,7 @@ namespace RoundWin;
 public class RoundWinPlugin : BasePlugin
 {
     public override string ModuleName => "RoundWin";
-    public override string ModuleVersion => "1.0.0";
+    public override string ModuleVersion => "1.1.0";
     public override string ModuleAuthor => "matchzy-admin";
     public override string ModuleDescription => "css_roundwin ct|t ends the current round with that side as the winner.";
 
@@ -28,15 +28,18 @@ public class RoundWinPlugin : BasePlugin
         var side = command.GetArg(1).Trim().ToLowerInvariant();
         RoundEndReason reason;
         string label;
+        int teamNum;
         switch (side)
         {
             case "ct":
                 reason = RoundEndReason.CTsWin;
                 label = "CT";
+                teamNum = 3;
                 break;
             case "t":
                 reason = RoundEndReason.TerroristsWin;
                 label = "T";
+                teamNum = 2;
                 break;
             default:
                 command.ReplyToCommand("[RoundWin] Usage: css_roundwin ct|t");
@@ -57,7 +60,21 @@ public class RoundWinPlugin : BasePlugin
             return;
         }
 
+        // TerminateRound ends the round but does not add the point to the team, so
+        // add it first: MatchZy reads the team scores on round_end, which
+        // TerminateRound fires.
+        var team = Utilities
+            .FindAllEntitiesByDesignerName<CCSTeam>("cs_team_manager")
+            .FirstOrDefault(t => t.TeamNum == teamNum);
+        if (team == null)
+        {
+            command.ReplyToCommand($"[RoundWin] Could not find the {label} team.");
+            return;
+        }
+        team.Score += 1;
+        Utilities.SetStateChanged(team, "CTeam", "m_iScore");
+
         rules.TerminateRound(NextRoundDelay, reason);
-        command.ReplyToCommand($"[RoundWin] Round ended: {label} win.");
+        command.ReplyToCommand($"[RoundWin] Round ended: {label} win ({label} score {team.Score}).");
     }
 }
