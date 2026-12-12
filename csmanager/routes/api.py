@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
-from .. import backups, matches, series, status_service, storage
+from .. import backups, matches, series, stats, status_service, storage
 from ..auth import login_required
 from ..event_format import describe_event
 
@@ -47,6 +47,17 @@ def server_backups(server_id):
     if not server:
         return jsonify(error="Server not found."), 404
     response = jsonify(backups.list_backups(server))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.get("/servers/<server_id>/stats")
+@login_required
+def server_stats(server_id):
+    """Player stats of the server's maps: list of maps and the chosen one (?map=<key>, default newest)."""
+    if not storage.get_server(server_id):
+        return jsonify(error="Server not found."), 404
+    response = jsonify(stats.for_server(server_id, request.args.get("map")))
     response.headers["Cache-Control"] = "no-store"
     return response
 

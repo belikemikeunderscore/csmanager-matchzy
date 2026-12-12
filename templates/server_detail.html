@@ -71,7 +71,7 @@
 
 <div class="tabs" data-tabs data-initial-tab="{{ active_tab }}" data-server-chose="{{ '1' if notice else '0' }}">
   <div class="tab-list" role="tablist" aria-label="Server sections">
-    {% for id, label in [('match', 'Match'), ('controls', 'Controls'), ('console', 'Console'), ('matchzy', 'MatchZy setup'), ('activity', 'Activity')] %}
+    {% for id, label in [('match', 'Match'), ('stats', 'Stats'), ('controls', 'Controls'), ('console', 'Console'), ('matchzy', 'MatchZy setup'), ('activity', 'Activity')] %}
     <a class="tab{% if active_tab == id %} is-active{% endif %}" href="?tab={{ id }}" role="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" aria-selected="{{ 'true' if active_tab == id else 'false' }}" data-tab="{{ id }}">{{ label }}{% if id == 'activity' %}<span class="tab-count" data-activity-count {% if not recent %}hidden{% endif %}>{{ recent|length }}</span>{% endif %}</a>
     {% endfor %}
   </div>
@@ -140,6 +140,21 @@
       </div>
 
       {% include "partials/_discord_message.html" %}
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- Stats #}
+  <section class="tab-panel{% if active_tab == 'stats' %} is-active{% endif %}" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" data-panel="stats">
+    <div class="stats" data-stats data-url="{{ url_for('api.server_stats', server_id=server.id) }}">
+      <div class="stats-top">
+        <div class="stats-head" data-stats-head></div>
+        <div class="stats-picker">
+          <label for="stats-map" class="visually-hidden">Map</label>
+          <select id="stats-map" data-stats-map hidden></select>
+        </div>
+      </div>
+      <div class="stats-body" data-stats-body aria-live="polite"><p class="empty-inline">Loading stats…</p></div>
+      <p class="hint">Updated every 2 seconds while this tab is open, from the stats MatchZy sends at the end of each round. Click a column to sort.</p>
     </div>
   </section>
 

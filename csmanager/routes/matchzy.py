@@ -3,7 +3,7 @@ import secrets
 
 from flask import Blueprint, jsonify, request
 
-from .. import matches, series, storage
+from .. import matches, series, stats, status_service, storage
 
 bp = Blueprint("matchzy", __name__, url_prefix="/api/matchzy")
 
@@ -35,6 +35,9 @@ def events(server_id):
     payload = request.get_json(silent=True)
     if payload is None:
         return jsonify(error="Expected JSON body"), 400
-    storage.add_event(server, payload)
+    entry = storage.add_event(server, payload)
     series.handle_event(server_id, payload)
+    current = status_service.cached(server_id) or {}
+    stats.record(server_id, payload, entry["received_at"],
+                 map_name=current.get("map") if current.get("state") == "online" else None)
     return jsonify(ok=True), 200

@@ -16,7 +16,7 @@ from ..event_format import describe_event
 
 bp = Blueprint("servers", __name__, url_prefix="/servers")
 
-TABS = ("match", "controls", "console", "matchzy", "activity")
+TABS = ("match", "stats", "controls", "console", "matchzy", "activity")
 
 MATCHZY_ACTIONS = {
     "start": "css_start",

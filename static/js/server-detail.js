@@ -11,11 +11,13 @@ import { createPoller } from "./poller.js";
 import { currentMap, isActive } from "./series-format.js";
 import { createSeriesTracker } from "./series-tracker.js";
 import { applyPill, playerCounts, prettyMap, statusPill } from "./server-status.js";
+import { initStats } from "./stats.js";
 import { initTabs } from "./tabs.js";
 
 bindCopyButtons();
 localizeTimes();
-initTabs(document.querySelector("[data-tabs]"));
+const tabs = initTabs(document.querySelector("[data-tabs]"));
+initStats(document.querySelector("[data-stats]"), tabs);
 
 const consoleApi = initConsole(
   document.querySelector("[data-console-form]"),

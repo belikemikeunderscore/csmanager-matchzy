@@ -84,6 +84,13 @@ def get_statuses(server_list):
     return results
 
 
+def cached(server_id):
+    """The last known status of a server, without querying it (None if never checked)."""
+    with _lock:
+        status = _cache.get(server_id)
+        return _public(status) if status else None
+
+
 def forget(server_id):
     """Drop the cached status, e.g. after a server is edited or a player is kicked."""
     with _lock:

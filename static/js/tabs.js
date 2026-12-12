@@ -2,10 +2,12 @@
 // shared link opens the same section.
 
 export function initTabs(root) {
-  if (!root) return { show() {} };
+  if (!root) return { show() {}, current: () => null, onChange() {} };
   const tabs = [...root.querySelectorAll("[data-tab]")];
   const panels = new Map([...root.querySelectorAll("[data-panel]")].map((panel) => [panel.dataset.panel, panel]));
   const names = tabs.map((tab) => tab.dataset.tab);
+  const listeners = [];
+  let current = null;
 
   function show(name, { focus = false, updateUrl = true } = {}) {
     if (!panels.has(name)) name = names[0];
@@ -17,6 +19,10 @@ export function initTabs(root) {
       if (active && focus) tab.focus();
     }
     for (const [panelName, panel] of panels) panel.classList.toggle("is-active", panelName === name);
+    if (name !== current) {
+      current = name;
+      listeners.forEach((listener) => listener(name));
+    }
     if (updateUrl) {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", name);
@@ -46,5 +52,5 @@ export function initTabs(root) {
   const initial = root.dataset.serverChose === "1" ? root.dataset.initialTab : (fromUrl || root.dataset.initialTab);
   root.classList.add("tabs-ready");
   show(initial, { updateUrl: false });
-  return { show };
+  return { show, current: () => current, onChange: (listener) => listeners.push(listener) };
 }

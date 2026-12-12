@@ -52,6 +52,10 @@ ACTION_RCON_TIMEOUT = 12
 # --- IRL-veto series ------------------------------------------------------
 # Own file name: an older data/series.json from another tool may exist with another format.
 SERIES_FILE = DATA_DIR / "series_state.json"
+
+# Per-map player stats for the Stats tab (newest maps kept).
+STATS_FILE = DATA_DIR / "stats.json"
+MAX_STORED_STAT_MAPS = 60
 # Seconds to wait after a map ends before loading the next one, so players
 # see the final scoreboard.
 NEXT_MAP_DELAY = 15

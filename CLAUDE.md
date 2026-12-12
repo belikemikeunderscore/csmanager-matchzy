@@ -40,6 +40,10 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   server's team names (`matches.match_states()[server_id]`): `series_end`, pauses and picks only say
   "team1"/"team2". Kills (`player_death`) have their own category and filter.
 - `csmanager/discord.py` — the Discord announcement (single source of its text).
+- `csmanager/stats.py` — per-map player stats for the Stats tab. `round_end` / `map_result` carry each
+  player's cumulative map stats (Get5 format); the newest snapshot per server+match+map is kept in
+  `data/stats.json` (built from `events.json` on first use). Read via `GET /api/servers/<id>/stats`;
+  `static/js/stats.js` polls it only while the Stats tab is open (`tabs.onChange`).
 - `csmanager/backups.py` — lists MatchZy round backups (`matchzy_<match>_<map>_round<NN>.json`) from the
   server's `backup_dir` (Edit server; the panel must run on the game server's machine). Only the
   newest match's rounds are offered, because `css_restore <round>` restores the running match.
