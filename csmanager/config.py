@@ -61,10 +61,12 @@ SERIES_TICK_SECONDS = 2
 # the map change again (seconds), at most MAP_LOAD_RETRIES times.
 MAP_LOAD_TIMEOUT = 60
 MAP_LOAD_RETRIES = 3
-# MatchZy admin commands (chat .team1 / .team2 / .map). Older MatchZy builds
-# used css_ctname / css_tname for the names: change them here if needed.
+# MatchZy admin commands for the team names (chat .team1 / .team2). Older
+# MatchZy builds used css_ctname / css_tname: change them here if needed.
 TEAM1_NAME_COMMAND = 'css_team1 "{name}"'
 TEAM2_NAME_COMMAND = 'css_team2 "{name}"'
-MAP_COMMAND = 'css_map "{map}"'
+# The game's own map change. MatchZy's css_map is a chat command and is not
+# accepted over RCON on every build.
+MAP_COMMAND = "changelevel {map}"
 # Needs the RoundWin plugin (plugins/RoundWin) on the game server.
 ROUND_WIN_COMMAND = "css_roundwin {side}"

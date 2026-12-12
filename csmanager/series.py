@@ -369,6 +369,16 @@ def _plan(server_id, live_status):
         return commands
 
 
+def _report(server_id, text, action):
+    with _lock:
+        data = _load()
+        series = data.get(server_id)
+        if series and series["status"] in ACTIVE:
+            series["action"] = action
+            _note(series, text)
+            _save(data)
+
+
 def tick(server):
     """Advance one server's series: called every few seconds by the ticker."""
     if not is_active(server["id"]):
@@ -377,17 +387,23 @@ def tick(server):
     commands = _plan(server["id"], status)
     if not commands:
         return
+    is_map_change = commands[0].startswith(config.MAP_COMMAND.split("{")[0])
     try:
         for command in commands:
-            rcon.run_rcon(server, command)
+            output = rcon.run_rcon(server, command)
+            if "unknown command" in output.lower():
+                _report(server["id"],
+                        f"The server doesn't know “{command.split()[0]}”. Fix the command in csmanager/config.py, "
+                        "then use Reload map.", None)
+                return
     except rcon.RconError as exc:
-        with _lock:
-            data = _load()
-            series = data.get(server["id"])
-            if series and series["status"] in ACTIVE:
-                series["action"] = {"type": "load", "due": time.time() + 10, "force": False}
-                _note(series, f"Could not send {commands[0].split()[0]}: {exc}. Retrying in 10 s.")
-                _save(data)
+        if is_map_change:
+            # The server often drops the RCON connection while it changes map:
+            # keep waiting for the map; the load timeout retries if it never comes.
+            log.info("RCON closed during map change on %s: %s", server["name"], exc)
+            return
+        _report(server["id"], f"Could not send {commands[0].split()[0]}: {exc}. Retrying in 10 s.",
+                {"type": "load", "due": time.time() + 10, "force": False})
     finally:
         status_service.forget(server["id"])
 

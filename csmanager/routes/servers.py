@@ -260,7 +260,7 @@ def matchzy_action(server_id):
         map_name = request.form.get("map", "").strip()
         if not MAP_NAME.fullmatch(map_name) or ".." in map_name:
             return respond(server, tab="controls", error="Choose a map from the list.")
-        command = f'css_map "{map_name}"'
+        command = config.MAP_COMMAND.format(map=map_name)
 
     if not command:
         return respond(server, tab="controls", error="Unknown MatchZy action.")

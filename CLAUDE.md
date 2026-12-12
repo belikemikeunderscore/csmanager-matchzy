@@ -81,9 +81,11 @@ status, action, log}`.
 1. **Start series** (`POST /servers/<id>/teams` with `start=1`) creates the series and
    queues loading map 1.
 2. The **ticker** (daemon thread started in `create_app`, every 2 s) is the only code
-   that sends RCON for a series: `css_map "<map>"`; once `status` shows that map,
+   that sends RCON for a series: `changelevel <map>` (MatchZy's `css_map` is a chat command, not
+   accepted over RCON everywhere); once `status` shows that map,
    `css_team1 "<name>"` / `css_team2 "<name>"` → `warmup`. A map that does not load in
-   60 s is sent again, at most 3 times.
+   60 s is sent again, at most 3 times. A dropped RCON connection during the map change is
+   normal (keep waiting); an "Unknown command" reply stops the series with a log line.
 3. **MatchZy events** (`series.handle_event`, called from the webhook) only change state:
    `going_live` → `live`; `round_end` → live score; `map_result` (or `series_end`, which is
    all MatchZy sends per map without a loaded match) → `completed`.
