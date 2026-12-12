@@ -43,6 +43,9 @@ Without `ADMIN_PASSWORD`, the first run prints a random admin password.
   `tabs.js`, `actions.js`, `console.js`, `local-time.js`, `series-format.js`,
   `series-tracker.js`, plus one entry script per page.
 - `templates/` — pages + `partials/`.
+- `plugins/RoundWin/` — CounterStrikeSharp plugin (C#) adding `css_roundwin ct|t` (server console/RCON
+  only) for the Controls tab's round buttons. Built by `.github/workflows/roundwin-plugin.yml`;
+  install steps in its README. The panel reports "unknown command" as a missing plugin.
 
 ## How it works today
 - **Live status:** the browser polls `GET /api/servers/status` (`?id=` for one server)

@@ -31,3 +31,8 @@ desktop.ini
 
 # Files the Claude app saves into the project folder
 Claude outputs/
+
+# RoundWin plugin build output
+plugins/RoundWin/bin/
+plugins/RoundWin/obj/
+plugins/RoundWin/out/

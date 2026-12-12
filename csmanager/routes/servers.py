@@ -241,6 +241,21 @@ def matchzy_action(server_id):
         if not round_value.isdigit() or int(round_value) > 999:
             return respond(server, tab="controls", error="Enter a round number from 0 to 999.")
         command = f"css_restore {int(round_value)}"
+    elif action == "roundwin":
+        side = request.form.get("side", "")
+        if side not in ("ct", "t"):
+            return respond(server, tab="controls", error="Choose CT or T.")
+        command = config.ROUND_WIN_COMMAND.format(side=side)
+        try:
+            output = rcon.run_rcon(server, command)
+        except rcon.RconError as exc:
+            return respond(server, tab="controls", command=command, error=str(exc))
+        if "unknown command" in output.lower():
+            return respond(server, tab="controls", command=command,
+                           error="The server doesn't know css_roundwin: install the RoundWin plugin (see plugins/RoundWin/README.md).")
+        if "[RoundWin]" in output and "Round ended" not in output:
+            return respond(server, tab="controls", command=command, error=output.strip())
+        return respond(server, tab="controls", command=command, output=output)
     elif action == "map":
         map_name = request.form.get("map", "").strip()
         if not MAP_NAME.fullmatch(map_name) or ".." in map_name:

@@ -1,0 +1,31 @@
+# RoundWin plugin
+
+Adds `css_roundwin ct|t` to the CS2 server: it ends the current round with that
+side as the winner. The panel's **Controls → Round** buttons send it over RCON.
+It needs CounterStrikeSharp, which is already installed for MatchZy. It only runs
+from the server console / RCON, never from player chat, and does nothing in warmup.
+
+## Get RoundWin.dll
+
+**Without .NET (GitHub builds it):** push this folder to GitHub, open the
+repository's **Actions** tab, open the latest *Build RoundWin plugin* run and
+download the **RoundWin** artifact (a zip with `RoundWin.dll`). You can also start
+a build by hand there with **Run workflow**.
+
+**With the .NET 8 SDK** (Ubuntu: `sudo apt install dotnet-sdk-8.0`):
+
+```bash
+cd plugins/RoundWin
+dotnet publish -c Release -o out
+# the plugin is out/RoundWin.dll
+```
+
+## Install on the game server
+
+```text
+game/csgo/addons/counterstrikesharp/plugins/RoundWin/RoundWin.dll
+```
+
+Create the `RoundWin` folder, copy the dll into it, then restart the server or run
+`css_plugins load RoundWin` in the server console. Check with `css_plugins list`
+and try `css_roundwin ct` during a live round.

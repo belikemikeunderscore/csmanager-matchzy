@@ -66,3 +66,5 @@ MAP_LOAD_RETRIES = 3
 TEAM1_NAME_COMMAND = 'css_team1 "{name}"'
 TEAM2_NAME_COMMAND = 'css_team2 "{name}"'
 MAP_COMMAND = 'css_map "{map}"'
+# Needs the RoundWin plugin (plugins/RoundWin) on the game server.
+ROUND_WIN_COMMAND = "css_roundwin {side}"

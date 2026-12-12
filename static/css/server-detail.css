@@ -107,6 +107,10 @@
 .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .control-row form { margin: 0; }
 .map-select { width: 220px; }
+.btn-ct { color: var(--ct); border-color: rgba(110, 162, 238, 0.45); background: var(--ct-soft); }
+.btn-ct:hover { border-color: var(--ct); background: rgba(110, 162, 238, 0.24); }
+.btn-t { color: var(--t); border-color: rgba(232, 170, 66, 0.45); background: var(--t-soft); }
+.btn-t:hover { border-color: var(--t); background: rgba(232, 170, 66, 0.24); }
 
 /* ----------------------------------------------------------- Console tab */
 

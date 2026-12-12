@@ -155,6 +155,20 @@
         </div>
       </div>
       <div class="control-group">
+        <h3>Give the round</h3>
+        <div class="control-row">
+          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="End this round as a CT win?">
+            <input type="hidden" name="action" value="roundwin"><input type="hidden" name="side" value="ct">
+            <button class="btn btn-ct">CT wins round</button>
+          </form>
+          <form method="post" action="{{ matchzy_url }}" data-async data-confirm="End this round as a T win?">
+            <input type="hidden" name="action" value="roundwin"><input type="hidden" name="side" value="t">
+            <button class="btn btn-t">T wins round</button>
+          </form>
+        </div>
+        <p class="hint">Ends the current round with that side as the winner. Needs the RoundWin plugin on the server.</p>
+      </div>
+      <div class="control-group">
         <h3>Pause</h3>
         <div class="control-row">
           {{ action_button(matchzy_url, 'forcepause', 'Pause') }}

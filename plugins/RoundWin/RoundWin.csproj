@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>RoundWin</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The server already ships CounterStrikeSharp.API.dll: reference it, don't copy it. -->
+    <PackageReference Include="CounterStrikeSharp.API" Version="1.*" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>
